@@ -36,9 +36,9 @@ Zero backend or database required. Deploy free on **Netlify**, **Cloudflare Page
 
 Requires **Node.js 20+**.
 
-### 1. Clone the `template` branch & run locally
+### 1. Clone & run locally
 ```bash
-git clone -b template --single-branch https://github.com/naveenmariopereradev02/blooming-wishes.git my-birthday-wish
+git clone https://github.com/naveenmariopereradev02/blooming-wishes-template.git my-birthday-wish
 cd my-birthday-wish
 npm install
 npm run dev
