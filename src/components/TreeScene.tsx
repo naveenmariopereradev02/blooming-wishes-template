@@ -1,0 +1,81 @@
+/**
+ * Scene 3 layout – title, glass greeting card and the blooming tree.
+ * Desktop: card left, tree right.  Mobile: tree on top, card below (one screen).
+ */
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { config } from '../config';
+import { useWish } from '../lib/wish';
+import BloomTree from './BloomTree';
+import { ChevronIcon } from './Icons';
+
+interface Props {
+  bloomed: boolean;
+  onBloomed: () => void;
+}
+
+export default function TreeScene({ bloomed, onBloomed }: Props) {
+  const t = config.content;
+  const { wish } = useWish();
+  const reduced = useReducedMotion();
+
+  return (
+    <section
+      aria-label={t.treeTitle}
+      className="relative mx-auto grid min-h-[100svh] w-full max-w-6xl grid-rows-[1fr_auto] items-center gap-3 px-4 sm:px-8 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] md:grid-rows-1 md:gap-8"
+      style={{
+        paddingTop: 'max(64px, calc(env(safe-area-inset-top) + 56px))',
+        paddingBottom: 'max(84px, calc(env(safe-area-inset-bottom) + 76px))',
+      }}
+    >
+      {/* Tree – stacked at top on mobile; fixed gentle backdrop on right for desktop (matches sample scroll layering) */}
+      <div className="relative z-[5] flex h-full min-h-0 items-end justify-center md:pointer-events-none md:fixed md:inset-x-0 md:top-0 md:h-[100svh]">
+        <div className="flex h-full w-full max-w-6xl items-end justify-center md:justify-end md:px-8 md:pb-[2svh]">
+          <BloomTree
+            onBloomed={onBloomed}
+            className="h-[min(52svh,500px)] w-auto max-w-full md:h-[min(82svh,680px)] md:max-w-[56vw]"
+          />
+        </div>
+      </div>
+
+      {/* Glass greeting card */}
+      <motion.div
+        className="glass relative z-10 mx-auto w-full max-w-sm px-6 py-5 sm:px-8 sm:py-7 md:mx-0 md:mb-[6svh] md:self-end"
+        initial={{ opacity: 0, y: reduced ? 0 : 30 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.6, duration: 1, ease: [0.2, 0.7, 0.2, 1] }}
+      >
+        <p className="font-body text-muted text-[clamp(0.95rem,3.4vw,1.1rem)] italic">{t.treeKicker}</p>
+        <p
+          className="font-script text-rose my-1 leading-[1.08]"
+          style={{
+            fontSize: 'clamp(2.5rem, min(10vw, 9svh), 4.1rem)',
+            textShadow: '0 2px 12px rgba(217,68,82,.15)',
+          }}
+        >
+          {wish.treeScript}
+        </p>
+        <p className="font-body text-ink/70 text-[clamp(0.95rem,3.4vw,1.1rem)]">{t.treeSubline}</p>
+      </motion.div>
+
+      {/* "scroll for memories" pill – appears once the tree has bloomed */}
+      <AnimatePresence>
+        {bloomed && (
+          <motion.a
+            href="#memories"
+            className="glass font-body text-wine-soft absolute left-1/2 z-10 inline-flex min-h-[44px] -translate-x-1/2 items-center gap-1.5 !rounded-full px-5 text-sm tracking-[0.12em] whitespace-nowrap uppercase"
+            style={{ bottom: 'max(18px, calc(env(safe-area-inset-bottom) + 12px))' }}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.6 }}
+          >
+            {t.scrollPill}
+            <span className="animate-float inline-block">
+              <ChevronIcon dir="down" size={16} />
+            </span>
+          </motion.a>
+        )}
+      </AnimatePresence>
+    </section>
+  );
+}
