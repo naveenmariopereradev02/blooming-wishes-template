@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#FFF4EA" />
+    <meta name="color-scheme" content="light only" />
+    <meta name="darkreader-lock" />
+    <title>you got a mail!</title>
+    <meta name="description" content="open me!" />
+    <meta name="author" content="Naveen Mario Perera" />
+    <meta name="copyright" content="Copyright (c) 2026 Naveen Mario Perera. All Rights Reserved." />
+
+    <!-- ───── Scene 0 · Link preview (Open Graph + Twitter) ───── -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="a little something, for you" />
+    <meta property="og:title" content="you got a mail!" />
+    <meta property="og:description" content="open me!" />
+    <meta property="og:url" content="__SITE_URL__/" />
+    <meta property="og:image" content="__SITE_URL__/og-envelope.png" />
+    <meta property="og:image:secure_url" content="__SITE_URL__/og-envelope.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A sealed envelope with a wine-red wax seal that says open me!" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="you got a mail!" />
+    <meta name="twitter:description" content="open me!" />
+    <meta name="twitter:image" content="__SITE_URL__/og-envelope.png" />
+
+    <!-- Favicon: a small heart -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!-- Fonts: display serif + script + body serif -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Great+Vibes&family=Playfair+Display:ital,wght@0,500;0,700;0,800;1,400&display=swap"
+    />
+
+    <!-- Gentle boot loader (shown until React + fonts are ready) -->
+    <style>
+      html, body { margin: 0; background: #fff4ea; }
+      #boot-loader {
+        position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
+        background: radial-gradient(circle at 50% 45%, #fde4e0 0%, #fff4ea 65%);
+        transition: opacity .6s ease;
+      }
+      #boot-loader.hide { opacity: 0; pointer-events: none; }
+      #boot-loader svg { width: 56px; height: 56px; animation: boot-beat 1.2s ease-in-out infinite; }
+      #boot-loader p {
+        margin: 14px 0 0; font: italic 15px/1 Georgia, serif; color: #9a4a55; letter-spacing: .04em; text-align: center;
+      }
+      @keyframes boot-beat { 0%,100% { transform: scale(1) } 30% { transform: scale(1.12) } 60% { transform: scale(.96) } }
+      @media (prefers-reduced-motion: reduce) { #boot-loader svg { animation: none } }
+    </style>
+  </head>
+  <body>
+    <div id="boot-loader" role="status" aria-live="polite">
+      <div>
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <defs>
+            <radialGradient id="bl" cx="35%" cy="30%" r="75%">
+              <stop offset="0" stop-color="#ffc2cc" />
+              <stop offset=".55" stop-color="#f2576f" />
+              <stop offset="1" stop-color="#c22d48" />
+            </radialGradient>
+          </defs>
+          <path fill="url(#bl)" d="M16 28.5S3 20.7 3 11.6C3 7.4 6.2 4.5 9.9 4.5c2.6 0 4.7 1.4 6.1 3.5 1.4-2.1 3.5-3.5 6.1-3.5 3.7 0 6.9 2.9 6.9 7.1 0 9.1-13 16.9-13 16.9z" />
+        </svg>
+        <p>preparing something…</p>
+      </div>
+    </div>
+    <div id="root"></div>
+    <noscript>Please enable JavaScript to open your surprise ♥</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

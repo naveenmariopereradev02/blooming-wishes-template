@@ -1,0 +1,8 @@
+node_modules
+dist
+.DS_Store
+*.local
+*.tsbuildinfo
+.vercel
+public/og-envelope-src.png
+Sample Design*/
