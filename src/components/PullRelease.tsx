@@ -18,8 +18,10 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { seeded } from '../lib/hooks';
 import { getUi } from '../lib/i18n';
 import { useMusic } from '../lib/music';
+import { getPreset } from '../lib/presets';
 import { useWish } from '../lib/wish';
-import { GlossyHeart, HEART_PATH, type HeartTone } from './GlossyHeart';
+import { HEART_PATH, type HeartTone } from './GlossyHeart';
+import TargetIcon, { BurstShard, getBurstTheme } from './TargetIcon';
 
 interface Props {
   onLaunch: () => void;
@@ -52,6 +54,8 @@ function normalizeAngleDiff(a: number, b: number) {
 export default function PullRelease({ onLaunch, contained = false }: Props) {
   const { wish } = useWish();
   const t = getUi(wish.lang);
+  const preset = getPreset(wish.occasion);
+  const burstTheme = getBurstTheme(wish.occasion);
   const music = useMusic();
   const reduced = !!useReducedMotion();
   const uid = useId();
@@ -166,10 +170,10 @@ export default function PullRelease({ onLaunch, contained = false }: Props) {
     };
   }, [dragging, arrowLoaded, heartPhase, reduced, restAngle]);
 
-  // Pre-computed explosion shards for the heart blow-up
+  // Pre-computed explosion shards for the target blow-up
   const shards = useMemo(() => {
     const rnd = seeded(532026);
-    const tones: HeartTone[] = ['rose', 'pink', 'orange', 'yellow', 'blush'];
+    const tones: HeartTone[] = preset.heartTones.length ? preset.heartTones : ['rose', 'pink', 'orange', 'yellow', 'blush'];
     return Array.from({ length: 22 }, (_, i) => {
       const a = (i / 22) * Math.PI * 2 + (rnd() - 0.5) * 0.25;
       const dist = 110 + rnd() * 190;
@@ -183,15 +187,15 @@ export default function PullRelease({ onLaunch, contained = false }: Props) {
         delay: rnd() * 0.06,
       };
     });
-  }, []);
+  }, [preset.heartTones]);
 
-  /** Triggers the dramatic heart swell → blow-up → crimson wave → Scene 2 */
+  /** Triggers the dramatic target swell → blow-up → wave → Scene 2 */
   const blowUpHeart = useCallback(() => {
     setFlyingArrow(null);
     setHeartPhase((prev) => {
       if (prev !== 'idle') return prev;
 
-      // Start background music the exact instant the arrow hits the heart!
+      // Start background music the exact instant the arrow hits the target!
       music.start();
 
       if (reduced) {
@@ -199,7 +203,7 @@ export default function PullRelease({ onLaunch, contained = false }: Props) {
           origin: { x: heartPos.x / vp.w, y: heartPos.y / vp.h },
           particleCount: 24,
           spread: 80,
-          colors: ['#f2576f', '#ff8fa3', '#f2c14e', '#f7a65b'],
+          colors: preset.confettiPalette,
           zIndex: 80,
         });
         later(() => setHeartPhase('exploded'), 80);
@@ -207,10 +211,10 @@ export default function PullRelease({ onLaunch, contained = false }: Props) {
         return 'swelling';
       }
 
-      // Phase 1 (0–150ms): heart swells rapidly under the arrow's impact
+      // Phase 1 (0–150ms): target swells rapidly under the arrow's impact
       later(() => {
         setHeartPhase('exploded');
-        const heartShape = confetti.shapeFromPath({ path: HEART_PATH });
+        const burstShape = confetti.shapeFromPath({ path: burstTheme.confettiPath || HEART_PATH });
         confetti({
           origin: { x: heartPos.x / vp.w, y: heartPos.y / vp.h },
           particleCount: 75,
@@ -219,18 +223,18 @@ export default function PullRelease({ onLaunch, contained = false }: Props) {
           gravity: 0.65,
           scalar: 1.55,
           ticks: 220,
-          shapes: [heartShape, 'circle'],
-          colors: ['#f45d76', '#ff8fa3', '#f8a565', '#f2c14e', '#c4243f', '#ffd1da'],
+          shapes: [burstShape, 'circle'],
+          colors: preset.confettiPalette,
           zIndex: 80,
         });
       }, 150);
 
-      // Phase 2: transition into Scene 2 once the crimson explosion wave fills the screen
+      // Phase 2: transition into Scene 2 once the explosion wave fills the screen
       later(onLaunch, 980);
       return 'swelling';
     });
     },
-    [heartPos, vp.w, vp.h, reduced, later, onLaunch, music],
+    [heartPos, vp.w, vp.h, reduced, later, onLaunch, music, preset.confettiPalette, burstTheme.confettiPath],
   );
 
   /** Launches the arrow from the bow along `shotAngle` with `shotPull` power */
@@ -518,32 +522,34 @@ export default function PullRelease({ onLaunch, contained = false }: Props) {
                   }
             }
           >
-            <GlossyHeart
-              tone="rose"
+            <TargetIcon
+              occasion={wish.occasion}
               size={heartSize}
-              className="drop-shadow-[0_18px_30px_rgba(196,36,63,0.36)]"
+              className="drop-shadow-[0_18px_30px_rgba(122,31,43,0.3)]"
             />
           </motion.div>
         )}
 
-        {/* ── Heart Blow-Up Shards & Shockwave Rings ───────────────────── */}
+        {/* ── Occasion-Matched Blow-Up Shards & Shockwave Rings ──────────── */}
         {heartPhase === 'exploded' && (
           <div aria-hidden className="pointer-events-none absolute top-1/2 left-1/2">
-            {/* Expanding rose & gold shockwave rings */}
+            {/* Expanding occasion-colored shockwave rings */}
             <motion.div
-              className="border-rose/70 absolute -top-12 -left-12 h-24 w-24 rounded-full border-4"
+              className="absolute -top-12 -left-12 h-24 w-24 rounded-full border-4"
+              style={{ borderColor: burstTheme.ringPrimary }}
               initial={{ scale: 0.4, opacity: 1 }}
               animate={{ scale: 4.5, opacity: 0 }}
               transition={{ duration: 0.65, ease: 'easeOut' }}
             />
             <motion.div
-              className="border-gold absolute -top-10 -left-10 h-20 w-20 rounded-full border-2"
+              className="absolute -top-10 -left-10 h-20 w-20 rounded-full border-2"
+              style={{ borderColor: burstTheme.ringSecondary }}
               initial={{ scale: 0.3, opacity: 1 }}
               animate={{ scale: 3.6, opacity: 0 }}
               transition={{ duration: 0.55, delay: 0.05, ease: 'easeOut' }}
             />
 
-            {/* 22 glossy mini-hearts blasting outward */}
+            {/* 22 occasion-themed particles blasting outward */}
             {shards.map((s) => (
               <motion.div
                 key={s.id}
@@ -559,7 +565,7 @@ export default function PullRelease({ onLaunch, contained = false }: Props) {
                 }}
                 transition={{ duration: 0.75, delay: s.delay, ease: [0.16, 0.84, 0.3, 1] }}
               >
-                <GlossyHeart tone={s.tone} size={s.size} />
+                <BurstShard occasion={wish.occasion} index={s.id} size={s.size} tone={s.tone} />
               </motion.div>
             ))}
           </div>
@@ -695,7 +701,7 @@ export default function PullRelease({ onLaunch, contained = false }: Props) {
             top: heartPos.y - 45,
             width: 90,
             height: 90,
-            background: 'radial-gradient(circle, #f26878 0%, #df4254 55%, #c82e44 100%)',
+            background: burstTheme.washGradient,
           }}
           initial={{ scale: 0, opacity: 0.9 }}
           animate={{ scale: 42, opacity: 1 }}
