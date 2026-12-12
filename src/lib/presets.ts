@@ -7,10 +7,19 @@ import type { HeartTone } from '../components/GlossyHeart';
 import type { LangCode, OccasionId, WishConfig } from '../types/wish';
 import { getPresetText } from './i18n';
 
+export type CenterpieceKind =
+  | 'heart-tree'
+  | 'cake'
+  | 'christmas-tree'
+  | 'graduation'
+  | 'anniversary'
+  | 'valentines';
+
 export interface OccasionPreset {
   id: OccasionId;
   emoji: string;
   defaultTheme: ThemeId;
+  centerpiece: CenterpieceKind;
   heartTones: HeartTone[];
   confettiPalette: string[];
 }
@@ -20,6 +29,7 @@ export const OCCASION_PRESETS: OccasionPreset[] = [
     id: 'birthday',
     emoji: '🎂',
     defaultTheme: 'rose',
+    centerpiece: 'cake',
     heartTones: ['pink', 'orange', 'yellow', 'blush', 'rose'],
     confettiPalette: ['#f2576f', '#ff8fa3', '#ffb3c1', '#f7a65b', '#f2c14e', '#d94452'],
   },
@@ -27,6 +37,7 @@ export const OCCASION_PRESETS: OccasionPreset[] = [
     id: 'anniversary',
     emoji: '💍',
     defaultTheme: 'lavender',
+    centerpiece: 'anniversary',
     heartTones: ['rose', 'pink', 'blush', 'yellow'],
     confettiPalette: ['#9333ea', '#c084fc', '#f472b6', '#e9b949', '#fbcfe8'],
   },
@@ -34,6 +45,7 @@ export const OCCASION_PRESETS: OccasionPreset[] = [
     id: 'mothers-day',
     emoji: '💐',
     defaultTheme: 'sunset',
+    centerpiece: 'heart-tree',
     heartTones: ['pink', 'orange', 'yellow', 'blush'],
     confettiPalette: ['#d95d39', '#fb923c', '#f472b6', '#eab308', '#fed7aa'],
   },
@@ -41,6 +53,7 @@ export const OCCASION_PRESETS: OccasionPreset[] = [
     id: 'graduation',
     emoji: '🎓',
     defaultTheme: 'emerald',
+    centerpiece: 'graduation',
     heartTones: ['yellow', 'orange', 'blush', 'pink'],
     confettiPalette: ['#1f7a5c', '#34d399', '#d9a441', '#fde68a', '#6ee7b7'],
   },
@@ -48,8 +61,17 @@ export const OCCASION_PRESETS: OccasionPreset[] = [
     id: 'valentines',
     emoji: '💘',
     defaultTheme: 'rose',
+    centerpiece: 'valentines',
     heartTones: ['rose', 'pink', 'blush', 'rose'],
     confettiPalette: ['#e11d48', '#fb7185', '#f43f5e', '#fda4af', '#fff1f2'],
+  },
+  {
+    id: 'christmas',
+    emoji: '🎄',
+    defaultTheme: 'emerald',
+    centerpiece: 'christmas-tree',
+    heartTones: ['rose', 'yellow', 'orange', 'blush'],
+    confettiPalette: ['#4ade80', '#22c55e', '#d94452', '#facc15', '#ffffff', '#ef4444'],
   },
 ];
 
