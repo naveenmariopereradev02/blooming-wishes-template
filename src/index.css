@@ -325,6 +325,67 @@
   animation: neon-pulse 2.6s ease-in-out infinite;
 }
 
+@keyframes bulb-blink {
+  0%, 100% { opacity: 0.28; transform: scale(0.86); }
+  45%, 55% { opacity: 1; transform: scale(1.16); }
+}
+.xmas-bulb {
+  will-change: opacity, transform;
+  animation: bulb-blink var(--dur, 1.8s) ease-in-out var(--delay, 0s) infinite;
+}
+
+@keyframes star-twinkle {
+  0%, 100% { opacity: 0.85; transform: scale(0.95) rotate(-2deg); }
+  50% { opacity: 1; transform: scale(1.08) rotate(2deg); }
+}
+.xmas-star {
+  will-change: opacity, transform;
+  animation: star-twinkle 2.4s ease-in-out infinite;
+}
+
+@keyframes gift-pop {
+  0% { opacity: 0; transform: translateY(14px) scale(0.75); }
+  75% { opacity: 1; transform: translateY(-2px) scale(1.04); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.xmas-gift {
+  opacity: 0;
+  animation: gift-pop 0.55s cubic-bezier(.22, 1.35, .5, 1) var(--delay, 0s) forwards;
+}
+
+@keyframes flame-flicker {
+  0%, 100% { transform: scaleY(1) scaleX(1) rotate(-2deg); opacity: 0.94; }
+  35% { transform: scaleY(1.12) scaleX(0.92) rotate(3deg); opacity: 1; }
+  70% { transform: scaleY(0.94) scaleX(1.06) rotate(-3deg); opacity: 0.9; }
+}
+.candle-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+  will-change: transform, opacity;
+  animation: flame-flicker var(--dur, 1.1s) ease-in-out var(--delay, 0s) infinite;
+}
+
+@keyframes gentle-sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3.5deg); }
+}
+.animate-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: gentle-sway 2.8s ease-in-out infinite;
+}
+
+@keyframes sparkle-pop {
+  0%, 100% { opacity: 0.25; transform: scale(0.7); }
+  50% { opacity: 1; transform: scale(1.18); }
+}
+.sparkle-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform, opacity;
+  animation: sparkle-pop var(--dur, 2s) ease-in-out var(--delay, 0s) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -338,4 +399,10 @@
   .petal { display: none; }
   .draw-stroke { animation: none; stroke-dashoffset: 0; opacity: 1; }
   .tree-heart { animation: none; opacity: 1; }
+  .xmas-bulb { animation: none; opacity: 1; }
+  .xmas-star { animation: none; opacity: 1; }
+  .xmas-gift { animation: none; opacity: 1; }
+  .candle-flame { animation: none; opacity: 1; }
+  .animate-sway { animation: none; }
+  .sparkle-twinkle { animation: none; opacity: 0.85; }
 }
