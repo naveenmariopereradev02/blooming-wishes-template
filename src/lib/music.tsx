@@ -14,9 +14,14 @@ interface MusicCtx {
   available: boolean;
   playing: boolean;
   muted: boolean;
+  loading: boolean;
+  trackName: string | null;
+  error: string | null;
   unlock: () => void;
   start: () => void;
   toggleMute: () => void;
+  loadCustomFile: (file: File) => Promise<void>;
+  clearCustomFile: () => void;
 }
 
 const Ctx = createContext<MusicCtx | null>(null);
@@ -25,16 +30,38 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   const ctxRef = useRef<AudioContext | null>(null);
   const gainRef = useRef<GainNode | null>(null);
   const bufferRef = useRef<AudioBuffer | null>(null);
+  const defaultBufferRef = useRef<AudioBuffer | null>(null);
   const sourceRef = useRef<AudioBufferSourceNode | null>(null);
   const fallbackAudioRef = useRef<HTMLAudioElement | null>(null);
+  const customObjectUrlRef = useRef<string | null>(null);
 
   const wantPlayRef = useRef(false);
   const startedRef = useRef(false);
   const mutedRef = useRef(false);
 
-  const [available, setAvailable] = useState(config.music.enabled);
+  const [available, setAvailable] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [trackName, setTrackName] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  /** Stops active Web Audio source and fallback audio cleanly without closing AudioContext. */
+  const stopPlayback = useCallback(() => {
+    try {
+      sourceRef.current?.stop();
+      sourceRef.current?.disconnect();
+    } catch {
+      /* already stopped */
+    }
+    sourceRef.current = null;
+    if (fallbackAudioRef.current) {
+      fallbackAudioRef.current.pause();
+      fallbackAudioRef.current.currentTime = 0;
+    }
+    startedRef.current = false;
+    setPlaying(false);
+  }, []);
 
   /** Ensures AudioContext + GainNode exist */
   const ensureAudioContext = useCallback(() => {
@@ -100,9 +127,12 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         if (ctx) {
           const decoded = await ctx.decodeAudioData(raw.slice(0));
           if (cancelled) return;
-          bufferRef.current = decoded;
-          // If the user already hit the heart while decoding finished, start immediately
-          launchBufferLoop();
+          defaultBufferRef.current = decoded;
+          if (!bufferRef.current) {
+            bufferRef.current = decoded;
+            setAvailable(true);
+            launchBufferLoop();
+          }
         } else {
           // Fallback for very old browsers without Web Audio API
           const a = new Audio(config.music.src);
@@ -113,27 +143,25 @@ export function MusicProvider({ children }: { children: ReactNode }) {
             a.play().catch(() => {});
           });
           fallbackAudioRef.current = a;
+          setAvailable(true);
         }
       })
       .catch(() => {
-        if (!cancelled) setAvailable(false);
+        if (!cancelled && !bufferRef.current && !customObjectUrlRef.current) setAvailable(false);
       });
 
     return () => {
       cancelled = true;
-      try {
-        sourceRef.current?.stop();
-        sourceRef.current?.disconnect();
-      } catch {
-        /* already stopped */
+      stopPlayback();
+      if (customObjectUrlRef.current) {
+        URL.revokeObjectURL(customObjectUrlRef.current);
+        customObjectUrlRef.current = null;
       }
-      sourceRef.current = null;
-      fallbackAudioRef.current?.pause();
       fallbackAudioRef.current = null;
       ctxRef.current?.close().catch(() => {});
       ctxRef.current = null;
     };
-  }, [ensureAudioContext, launchBufferLoop]);
+  }, [ensureAudioContext, launchBufferLoop, stopPlayback]);
 
   /** Unlocks mobile browser audio during the bow pull/tap gesture. */
   const unlock = useCallback(() => {
@@ -159,6 +187,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     if (a) {
       startedRef.current = true;
       a.loop = true;
+      a.muted = mutedRef.current;
       a.play()
         .then(() => setPlaying(true))
         .catch(() => {
@@ -166,6 +195,94 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         });
     }
   }, [available, launchBufferLoop]);
+
+  /** Loads a user-picked `.mp3` file locally, loops it seamlessly, and starts playing. */
+  const loadCustomFile = useCallback(
+    async (file: File) => {
+      const isMp3 =
+        file.type === 'audio/mpeg' ||
+        file.type === 'audio/mp3' ||
+        file.name.toLowerCase().endsWith('.mp3');
+      if (!isMp3) {
+        setError('Please select a valid .mp3 audio file.');
+        return;
+      }
+
+      setError(null);
+      setLoading(true);
+      stopPlayback();
+
+      if (customObjectUrlRef.current) {
+        URL.revokeObjectURL(customObjectUrlRef.current);
+        customObjectUrlRef.current = null;
+      }
+
+      try {
+        const ctx = ensureAudioContext();
+        if (ctx) {
+          const raw = await file.arrayBuffer();
+          const decoded = await ctx.decodeAudioData(raw.slice(0));
+          bufferRef.current = decoded;
+          fallbackAudioRef.current = null;
+          setAvailable(true);
+          setTrackName(file.name);
+          mutedRef.current = false;
+          setMuted(false);
+          wantPlayRef.current = true;
+          launchBufferLoop();
+          setLoading(false);
+          return;
+        }
+      } catch {
+        // Fall through to looping <audio> element if Web Audio decoding fails
+      }
+
+      try {
+        const url = URL.createObjectURL(file);
+        customObjectUrlRef.current = url;
+        bufferRef.current = null;
+        const a = new Audio(url);
+        a.loop = true;
+        a.volume = config.music.volume;
+        a.muted = false;
+        a.addEventListener('ended', () => {
+          a.currentTime = 0;
+          a.play().catch(() => {});
+        });
+        fallbackAudioRef.current = a;
+        setAvailable(true);
+        setTrackName(file.name);
+        mutedRef.current = false;
+        setMuted(false);
+        wantPlayRef.current = true;
+        startedRef.current = true;
+        await a.play();
+        setPlaying(true);
+      } catch {
+        setError('Could not play this MP3 file. Try another .mp3 track.');
+        setAvailable(Boolean(defaultBufferRef.current));
+        setTrackName(null);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [ensureAudioContext, launchBufferLoop, stopPlayback],
+  );
+
+  /** Clears any uploaded MP3 and turns background music completely off. */
+  const clearCustomFile = useCallback(() => {
+    stopPlayback();
+    if (customObjectUrlRef.current) {
+      URL.revokeObjectURL(customObjectUrlRef.current);
+      customObjectUrlRef.current = null;
+    }
+    fallbackAudioRef.current = null;
+    bufferRef.current = null;
+    wantPlayRef.current = false;
+    setTrackName(null);
+    setError(null);
+    setAvailable(false);
+  }, [stopPlayback]);
 
   const toggleMute = useCallback(() => {
     const ctx = ctxRef.current;
@@ -183,7 +300,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     mutedRef.current = nextMuted;
     setMuted(nextMuted);
 
-    if (ctx && gain) {
+    if (ctx && gain && sourceRef.current) {
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
       const now = ctx.currentTime;
       gain.gain.cancelScheduledValues(now);
@@ -195,7 +312,21 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   }, [unlock, start]);
 
   return (
-    <Ctx.Provider value={{ available, playing, muted, unlock, start, toggleMute }}>
+    <Ctx.Provider
+      value={{
+        available,
+        playing,
+        muted,
+        loading,
+        trackName,
+        error,
+        unlock,
+        start,
+        toggleMute,
+        loadCustomFile,
+        clearCustomFile,
+      }}
+    >
       {children}
     </Ctx.Provider>
   );
