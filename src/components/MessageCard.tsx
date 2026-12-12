@@ -17,32 +17,36 @@ interface Props {
   celebrated: boolean;
   isSharedLink?: boolean;
   onOpenCreator?: () => void;
+  contained?: boolean;
 }
 
-export default function MessageCard({ onOpenGift, celebrated, isSharedLink, onOpenCreator }: Props) {
+export default function MessageCard({ onOpenGift, celebrated, isSharedLink, onOpenCreator, contained = false }: Props) {
   const { wish } = useWish();
   const t = getUi(wish.lang);
   const reduced = useReducedMotion();
-  const y = reduced ? 0 : 14;
+  const y = reduced || contained ? 0 : 14;
 
   return (
     <section
-      id="message"
-      aria-labelledby="message-title"
-      className="relative z-20 flex flex-col items-center px-4 pt-6 sm:px-6"
-      style={{ paddingBottom: 'max(14svh, calc(env(safe-area-inset-bottom) + 80px))' }}
+      id={contained ? undefined : 'message'}
+      aria-labelledby={contained ? undefined : 'message-title'}
+      className={`relative z-20 flex flex-col items-center ${contained ? 'px-3 pt-4 pb-10' : 'px-4 pt-6 sm:px-6'}`}
+      style={contained ? undefined : { paddingBottom: 'max(14svh, calc(env(safe-area-inset-bottom) + 80px))' }}
     >
       <motion.article
-        className="shadow-card relative w-full max-w-xl rounded-[28px] bg-white/95 px-5 py-8 text-center sm:px-10 sm:py-11"
-        initial="hidden"
-        whileInView="show"
+        className={`shadow-card relative w-full max-w-xl rounded-[28px] bg-white/95 text-center ${
+          contained ? 'px-4 py-6' : 'px-5 py-8 sm:px-10 sm:py-11'
+        }`}
+        initial={contained ? 'show' : 'hidden'}
+        animate={contained ? 'show' : undefined}
+        whileInView={contained ? undefined : 'show'}
         viewport={{ once: true, amount: 0.15 }}
         variants={{
           hidden: { opacity: 0, y: reduced ? 0 : 40 },
           show: {
             opacity: 1,
             y: 0,
-            transition: { duration: 0.8, ease: [0.2, 0.7, 0.2, 1], staggerChildren: reduced ? 0.05 : 0.38, delayChildren: 0.3 },
+            transition: { duration: contained ? 0.15 : 0.8, ease: [0.2, 0.7, 0.2, 1], staggerChildren: reduced || contained ? 0 : 0.38, delayChildren: contained ? 0 : 0.3 },
           },
         }}
       >
@@ -58,9 +62,11 @@ export default function MessageCard({ onOpenGift, celebrated, isSharedLink, onOp
         </motion.span>
 
         <motion.h2
-          id="message-title"
-          variants={{ hidden: { opacity: 0, y }, show: { opacity: 1, y: 0, transition: { duration: 0.7 } } }}
-          className="font-display text-wine mt-4 mb-5 text-[clamp(1.45rem,5.4vw,2.2rem)] leading-tight font-bold sm:mb-7"
+          id={contained ? undefined : 'message-title'}
+          variants={{ hidden: { opacity: 0, y }, show: { opacity: 1, y: 0, transition: { duration: contained ? 0.15 : 0.7 } } }}
+          className={`font-display text-wine mt-4 mb-5 leading-tight font-bold ${
+            contained ? 'text-xl' : 'text-[clamp(1.45rem,5.4vw,2.2rem)] sm:mb-7'
+          }`}
         >
           {wish.messageTitle}
         </motion.h2>
