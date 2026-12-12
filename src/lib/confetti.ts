@@ -22,11 +22,11 @@ function getShapes() {
 
 const COLORS = ['#f2576f', '#ff8fa3', '#ffb3c1', '#f7a65b', '#f2c14e', '#d94452', '#ffd6dc'];
 
-export function celebrate(origin: { x: number; y: number }, reduced: boolean) {
+export function celebrate(origin: { x: number; y: number }, reduced: boolean, colors: string[] = COLORS) {
   const [heart, petal, circle] = getShapes();
   const base: confetti.Options = {
     origin,
-    colors: COLORS,
+    colors,
     disableForReducedMotion: false,
     zIndex: 95,
   };

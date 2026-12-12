@@ -226,9 +226,10 @@ export const BLOOM_TOTAL_MS = (BLOOMS[BLOOMS.length - 1].delay + 0.6) * 1000;
 interface Props {
   onBloomed: () => void;
   className?: string;
+  tones?: HeartTone[];
 }
 
-export default function BloomTree({ onBloomed, className }: Props) {
+export default function BloomTree({ onBloomed, className, tones }: Props) {
   const reduced = useReducedMotion();
 
   useEffect(() => {
@@ -312,7 +313,13 @@ export default function BloomTree({ onBloomed, className }: Props) {
                 } as React.CSSProperties
               }
             >
-              <use href={`#heart-${h.tone}`} x={-h.size / 2} y={-h.size / 2} width={h.size} height={h.size} />
+              <use
+                href={`#heart-${tones?.length ? tones[i % tones.length] : h.tone}`}
+                x={-h.size / 2}
+                y={-h.size / 2}
+                width={h.size}
+                height={h.size}
+              />
             </g>
           </g>
         ))}
