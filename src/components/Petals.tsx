@@ -9,11 +9,12 @@ import { seeded } from '../lib/hooks';
 interface Props {
   /** Number of petals; doubles during the celebration. */
   count?: number;
+  contained?: boolean;
 }
 
 const PETAL_COLORS = ['#f7b7c2', '#f39aab', '#fbd0c4', '#f6c27a', '#f9a8b8'];
 
-export default function Petals({ count = 14 }: Props) {
+export default function Petals({ count = 14, contained = false }: Props) {
   const petals = useMemo(() => {
     const rnd = seeded(7 + count);
     return Array.from({ length: count }, (_, i) => ({
@@ -33,7 +34,7 @@ export default function Petals({ count = 14 }: Props) {
   return (
     <div
       aria-hidden
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      className={`pointer-events-none ${contained ? 'absolute' : 'fixed'} inset-0 z-0 overflow-hidden`}
       style={{ contain: 'strict' }}
     >
       {petals.map((p) => (
