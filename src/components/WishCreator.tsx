@@ -7,10 +7,11 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useDebouncedValue, useFocusTrap, useScrollLock } from '../lib/hooks';
 import { getPresetText, getUi, LANGUAGES } from '../lib/i18n';
+import { useMusic } from '../lib/music';
 import { applyPreset, OCCASION_PRESETS } from '../lib/presets';
 import { encodeWishToUrl, generateConfigTs, THEME_META, useWish, WishOverrideProvider } from '../lib/wish';
 import type { LangCode, OccasionId } from '../types/wish';
-import { CloseIcon } from './Icons';
+import { CloseIcon, SoundIcon } from './Icons';
 import WishView, { type WishStage } from './WishView';
 
 interface Props {
@@ -20,6 +21,7 @@ interface Props {
 
 export default function WishCreator({ open, onClose }: Props) {
   const { wish, updateWish, setPreviewFiles, clearPreviewPhotos, resetWish } = useWish();
+  const music = useMusic();
   const debouncedWish = useDebouncedValue(wish, 150);
   const ui = getUi(wish.lang);
   const activeLang: LangCode = wish.lang ?? 'en';
@@ -54,11 +56,13 @@ export default function WishCreator({ open, onClose }: Props) {
   /** Convenience: fills headlines cleanly from a recipient nickname */
   const applyCallName = (name: string) => {
     const clean = name.trim() || 'Friend';
+    const baseTree = getPresetText(activeOccasion, activeLang).treeScript.replace(/[!,.\s]+$/, '');
+    const isChristmas = activeOccasion === 'christmas';
     updateWish({
       callName: name,
-      treeScript: `Happy Birthday, ${clean}`,
-      memoriesTitle: `Beautiful Memories with ${clean}`,
-      finalLine: `We love you, ${clean}. Always.`,
+      treeScript: `${baseTree}, ${clean}`,
+      memoriesTitle: isChristmas ? `Christmas Memories with ${clean}` : `Beautiful Memories with ${clean}`,
+      finalLine: isChristmas ? `Merry Christmas, ${clean} ✨` : `We love you, ${clean}. Always.`,
     });
   };
 
@@ -394,11 +398,11 @@ export default function WishCreator({ open, onClose }: Props) {
                 </div>
               </div>
 
-              {/* 5. Local Photo Preview */}
+              {/* 5. Local Photo Preview (Optional) */}
               <div className="rounded-2xl border border-black/8 bg-white/65 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-display text-wine text-xs font-semibold tracking-wider uppercase">
-                    Preview Your Photos (Optional)
+                    Photos (Optional)
                   </span>
                   {wish.previewPhotos.length > 0 && (
                     <button
@@ -411,15 +415,92 @@ export default function WishCreator({ open, onClose }: Props) {
                   )}
                 </div>
                 <p className="font-body text-muted mt-1 text-sm leading-snug italic">
-                  Try your own photos live on this device. To share custom photos &amp; music permanently, clone the repo,
-                  drop them in <code className="text-xs not-italic">/public/memories</code>, and deploy with your downloaded{' '}
-                  <code className="text-xs not-italic">config.ts</code>.
+                  Completely optional — leave empty or hide the gallery if you want a text-only wish. To share custom
+                  photos permanently without cloud upload, drop them in <code className="text-xs not-italic">/public/memories</code>.
                 </p>
+                <label className="font-body text-ink mt-2.5 flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(wish.hideMemories)}
+                    onChange={(e) => updateWish({ hideMemories: e.target.checked })}
+                    className="h-4 w-4 accent-[var(--color-rose)]"
+                  />
+                  <span>Skip photos (hide Memories gallery)</span>
+                </label>
+                {!wish.hideMemories && (
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={(e) => setPreviewFiles(e.target.files)}
+                    className="font-body text-ink mt-2 block w-full text-sm file:mr-3 file:min-h-[40px] file:cursor-pointer file:rounded-full file:border-0 file:bg-[var(--color-blush)] file:px-4 file:py-1.5 file:font-semibold file:text-[var(--color-wine)]"
+                  />
+                )}
+              </div>
+
+              {/* 6. Background Music (Optional · .mp3) */}
+              <div className="rounded-2xl border border-black/8 bg-white/65 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-display text-wine text-xs font-semibold tracking-wider uppercase">
+                    Background Music (Optional · .mp3 · Loops)
+                  </span>
+                  {music.available && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={music.toggleMute}
+                        aria-label={!music.playing || music.muted ? 'Unmute music' : 'Mute music'}
+                        aria-pressed={music.playing && !music.muted}
+                        className="font-display text-wine border-wine/20 hover:bg-blush/40 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border bg-white px-3.5 text-xs font-semibold transition-colors"
+                      >
+                        <SoundIcon muted={!music.playing || music.muted} />
+                        {!music.playing || music.muted ? 'Unmute' : 'Mute'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={music.clearCustomFile}
+                        className="font-body text-rose-dark min-h-[44px] px-1 text-sm underline"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <p className="font-body text-muted mt-1 text-sm leading-snug italic">
+                  Completely optional — skip it if you prefer a silent wish. If you pick an{' '}
+                  <code className="text-xs not-italic">.mp3</code>, it loops smoothly until muted or closed.
+                </p>
+
+                {music.trackName && (
+                  <p className="font-body text-wine mt-2 flex items-center gap-2 text-sm font-medium">
+                    <span className="inline-block h-2 w-2 rounded-full bg-[var(--color-rose)]" aria-hidden />
+                    <span className="truncate">{music.trackName}</span>
+                    <span className="text-muted shrink-0 text-xs italic">
+                      ({music.playing && !music.muted ? 'playing · looping' : 'muted'})
+                    </span>
+                  </p>
+                )}
+
+                {music.loading && (
+                  <p className="font-body text-muted mt-2 text-xs italic">Decoding MP3 for gapless loop…</p>
+                )}
+
+                {music.error && (
+                  <p role="alert" className="font-body text-rose-dark mt-2 text-sm font-medium">
+                    {music.error}
+                  </p>
+                )}
+
                 <input
                   type="file"
-                  accept="image/*"
-                  multiple
-                  onChange={(e) => setPreviewFiles(e.target.files)}
+                  accept=".mp3,audio/mpeg"
+                  aria-label="Upload MP3 background music"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) void music.loadCustomFile(file);
+                    e.target.value = '';
+                  }}
                   className="font-body text-ink mt-3 block w-full text-sm file:mr-3 file:min-h-[40px] file:cursor-pointer file:rounded-full file:border-0 file:bg-[var(--color-blush)] file:px-4 file:py-1.5 file:font-semibold file:text-[var(--color-wine)]"
                 />
               </div>
