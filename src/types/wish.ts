@@ -1,6 +1,6 @@
 import type { ThemeId } from '../config';
 
-export type OccasionId = 'birthday' | 'anniversary' | 'mothers-day' | 'graduation' | 'valentines';
+export type OccasionId = 'birthday' | 'anniversary' | 'mothers-day' | 'graduation' | 'valentines' | 'christmas';
 
 export type LangCode = 'en' | 'si' | 'ta' | 'hi';
 
@@ -40,6 +40,8 @@ export interface WishConfig {
   unlockTz?: string;
   /** Allowlisted HTTPS voice message URL (Phase 7). */
   voiceUrl?: string;
+  /** Optional toggle to omit the Memories gallery when sending without photos. */
+  hideMemories?: boolean;
   /** Session-only local object URLs selected in the Wish Creator (never serialized). */
   previewPhotos: PreviewPhoto[];
 }
