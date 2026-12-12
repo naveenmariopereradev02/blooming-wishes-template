@@ -16,9 +16,10 @@ interface Props {
   photos: Photo[];
   index: number | null;
   onChange: (i: number | null) => void;
+  contained?: boolean;
 }
 
-export default function Lightbox({ photos, index, onChange }: Props) {
+export default function Lightbox({ photos, index, onChange, contained = false }: Props) {
   const open = index !== null;
   const ref = useRef<HTMLDivElement>(null);
   const [dir, setDir] = useState(0);
@@ -30,11 +31,11 @@ export default function Lightbox({ photos, index, onChange }: Props) {
     onChange((index + delta + photos.length) % photos.length);
   };
 
-  useFocusTrap(ref, open, close);
-  useScrollLock(open);
+  useFocusTrap(ref, open && !contained, close);
+  useScrollLock(open && !contained);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || contained) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight') go(1);
       if (e.key === 'ArrowLeft') go(-1);
@@ -50,7 +51,7 @@ export default function Lightbox({ photos, index, onChange }: Props) {
 
   if (typeof document === 'undefined') return null;
 
-  return createPortal(
+  const modal = (
     <AnimatePresence>
       {open && (
         <motion.div
@@ -58,7 +59,7 @@ export default function Lightbox({ photos, index, onChange }: Props) {
           role="dialog"
           aria-modal="true"
           aria-label={`Photo ${index + 1} of ${photos.length}`}
-          className="fixed inset-0 z-[90] flex items-center justify-center bg-[rgba(30,10,16,.88)] backdrop-blur-md"
+          className={`${contained ? 'absolute' : 'fixed'} inset-0 z-[90] flex items-center justify-center bg-[rgba(30,10,16,.88)] backdrop-blur-md`}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -124,7 +125,8 @@ export default function Lightbox({ photos, index, onChange }: Props) {
           </p>
         </motion.div>
       )}
-    </AnimatePresence>,
-    document.body,
+    </AnimatePresence>
   );
+
+  return contained ? modal : createPortal(modal, document.body);
 }
