@@ -26,7 +26,7 @@ export function usePhotos(): Photo[] {
   }, [wish.previewPhotos, wish.callName]);
 }
 
-export default function Memories() {
+export default function Memories({ contained = false }: { contained?: boolean }) {
   const { wish } = useWish();
   const t = getUi(wish.lang);
   const reduced = useReducedMotion();
@@ -36,16 +36,23 @@ export default function Memories() {
   if (photos.length === 0) return null;
 
   return (
-    <section id="memories" aria-labelledby="memories-title" className="relative z-20 px-4 py-10 sm:px-6 sm:py-16">
+    <section
+      id={contained ? undefined : 'memories'}
+      aria-labelledby={contained ? undefined : 'memories-title'}
+      className={`relative z-20 ${contained ? 'px-3 py-6' : 'px-4 py-10 sm:px-6 sm:py-16'}`}
+    >
       <motion.div
-        className="glass mx-auto w-full max-w-3xl p-4 sm:p-7"
-        initial={{ opacity: 0, y: reduced ? 0 : 40 }}
+        className={`glass mx-auto w-full max-w-3xl ${contained ? 'p-3.5' : 'p-4 sm:p-7'}`}
+        initial={{ opacity: 0, y: reduced || contained ? 0 : 40 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.15 }}
-        transition={{ duration: 0.8, ease: [0.2, 0.7, 0.2, 1] }}
+        transition={{ duration: contained ? 0.2 : 0.8, ease: [0.2, 0.7, 0.2, 1] }}
       >
         <header className="mb-4 flex items-baseline justify-between gap-3 sm:mb-6">
-          <h2 id="memories-title" className="font-display text-wine text-[clamp(1.2rem,4.6vw,1.8rem)] leading-tight font-bold">
+          <h2
+            id={contained ? undefined : 'memories-title'}
+            className={`font-display text-wine leading-tight font-bold ${contained ? 'text-base' : 'text-[clamp(1.2rem,4.6vw,1.8rem)]'}`}
+          >
             {wish.memoriesTitle}
           </h2>
           <span className="font-body text-muted shrink-0 rounded-full bg-white/60 px-3 py-1 text-sm whitespace-nowrap italic">
@@ -53,7 +60,7 @@ export default function Memories() {
           </span>
         </header>
 
-        <ul className="grid grid-cols-2 gap-2.5 min-[400px]:grid-cols-3 sm:gap-4">
+        <ul className={`grid grid-cols-2 gap-2.5 ${contained ? '' : 'min-[400px]:grid-cols-3 sm:gap-4'}`}>
           {photos.map((p, i) => (
             <motion.li
               key={p.src}
@@ -82,7 +89,7 @@ export default function Memories() {
         </ul>
       </motion.div>
 
-      <Lightbox photos={photos} index={open} onChange={setOpen} />
+      <Lightbox photos={photos} index={open} onChange={setOpen} contained={contained} />
     </section>
   );
 }
