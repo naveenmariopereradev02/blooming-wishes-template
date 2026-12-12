@@ -6,8 +6,15 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { getUi } from '../lib/i18n';
 import { getPreset } from '../lib/presets';
 import { useWish } from '../lib/wish';
+import BirthdayCake from './BirthdayCake';
 import BloomTree from './BloomTree';
+import ChristmasTree from './ChristmasTree';
 import { ChevronIcon } from './Icons';
+import {
+  AnniversaryCenterpiece,
+  GraduationCenterpiece,
+  ValentinesCenterpiece,
+} from './OccasionCenterpieces';
 
 interface Props {
   bloomed: boolean;
@@ -54,16 +61,37 @@ export default function TreeScene({ bloomed, onBloomed, contained = false }: Pro
               : 'flex h-full w-full max-w-6xl items-end justify-center md:justify-end md:px-8 md:pb-[2svh]'
           }
         >
-          <BloomTree
-            onBloomed={onBloomed}
-            tones={preset.heartTones}
-            instant={contained}
-            className={
-              contained
-                ? 'h-[245px] w-auto max-w-full'
-                : 'h-[min(52svh,500px)] w-auto max-w-full md:h-[min(82svh,680px)] md:max-w-[56vw]'
+          {(() => {
+            const artCls = contained
+              ? 'h-[255px] w-auto max-w-full'
+              : 'h-[min(54svh,520px)] w-auto max-w-full md:h-[min(84svh,700px)] md:max-w-[56vw]';
+            switch (preset.centerpiece) {
+              case 'cake':
+                return <BirthdayCake onBloomed={onBloomed} instant={contained} className={artCls} />;
+              case 'christmas-tree':
+                return <ChristmasTree onBloomed={onBloomed} instant={contained} className={artCls} />;
+              case 'graduation':
+                return <GraduationCenterpiece onBloomed={onBloomed} instant={contained} className={artCls} />;
+              case 'anniversary':
+                return <AnniversaryCenterpiece onBloomed={onBloomed} instant={contained} className={artCls} />;
+              case 'valentines':
+                return <ValentinesCenterpiece onBloomed={onBloomed} instant={contained} className={artCls} />;
+              case 'heart-tree':
+              default:
+                return (
+                  <BloomTree
+                    onBloomed={onBloomed}
+                    tones={preset.heartTones}
+                    instant={contained}
+                    className={
+                      contained
+                        ? 'h-[245px] w-auto max-w-full'
+                        : 'h-[min(52svh,500px)] w-auto max-w-full md:h-[min(82svh,680px)] md:max-w-[56vw]'
+                    }
+                  />
+                );
             }
-          />
+          })()}
         </div>
       </div>
 
