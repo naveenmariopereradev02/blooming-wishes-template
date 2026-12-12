@@ -4,7 +4,9 @@
  *   • Top-right: optional music mute/unmute icon button
  * All targets are 44px+ and respect safe-area insets.
  */
+import { getUi } from '../lib/i18n';
 import { useMusic } from '../lib/music';
+import { useWish } from '../lib/wish';
 import { SoundIcon } from './Icons';
 
 interface Props {
@@ -16,6 +18,8 @@ interface Props {
 
 export default function Controls({ dark, hidden, showCreator, onOpenCreator }: Props) {
   const music = useMusic();
+  const { wish } = useWish();
+  const ui = getUi(wish.lang);
   const tone = dark
     ? 'bg-white/15 text-white border-white/25 hover:bg-white/25'
     : 'bg-white/70 text-wine border-white/80 hover:bg-white/90';
@@ -30,7 +34,7 @@ export default function Controls({ dark, hidden, showCreator, onOpenCreator }: P
           style={{ top: 'max(12px, env(safe-area-inset-top))', left: 'max(12px, env(safe-area-inset-left))' }}
         >
           <span aria-hidden>✨</span>
-          Create Your Own
+          {ui.createBtn}
         </button>
       )}
 

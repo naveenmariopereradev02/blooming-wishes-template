@@ -7,9 +7,10 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { config } from '../config';
 import { celebrate } from '../lib/confetti';
 import { useFocusTrap, useScrollLock } from '../lib/hooks';
+import { getUi } from '../lib/i18n';
+import { getPreset } from '../lib/presets';
 import { useWish } from '../lib/wish';
 import { CloseIcon, GiftArt } from './Icons';
 
@@ -20,8 +21,9 @@ interface Props {
 }
 
 export default function GiftModal({ open, onClose, onClaim }: Props) {
-  const t = config.content;
   const { wish } = useWish();
+  const t = getUi(wish.lang);
+  const preset = getPreset(wish.occasion);
   const reduced = !!useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
 
@@ -33,6 +35,7 @@ export default function GiftModal({ open, onClose, onClaim }: Props) {
     celebrate(
       { x: (r.left + r.width / 2) / window.innerWidth, y: (r.top + r.height / 2) / window.innerHeight },
       reduced,
+      preset.confettiPalette,
     );
     onClaim();
   };

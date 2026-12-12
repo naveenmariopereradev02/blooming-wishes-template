@@ -7,6 +7,7 @@
  */
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { config } from '../config';
+import { getUi } from '../lib/i18n';
 import { useWish } from '../lib/wish';
 import { GlossyHeart } from './GlossyHeart';
 import { GiftIcon } from './Icons';
@@ -19,8 +20,8 @@ interface Props {
 }
 
 export default function MessageCard({ onOpenGift, celebrated, isSharedLink, onOpenCreator }: Props) {
-  const t = config.content;
   const { wish } = useWish();
+  const t = getUi(wish.lang);
   const reduced = useReducedMotion();
   const y = reduced ? 0 : 14;
 
@@ -150,7 +151,7 @@ export default function MessageCard({ onOpenGift, celebrated, isSharedLink, onOp
                 className="glass font-display text-wine-soft hover:text-wine mt-4 inline-flex min-h-[44px] items-center gap-1.5 !rounded-full px-4 text-xs font-semibold tracking-wide transition-colors"
               >
                 <span aria-hidden>✨</span>
-                Create a birthday wish like this
+                {t.createLikeThis}
               </button>
             )}
           </motion.div>

@@ -8,6 +8,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { useMemo, useState } from 'react';
 import files from 'virtual:memories';
 import { config } from '../config';
+import { getUi } from '../lib/i18n';
 import { useWish } from '../lib/wish';
 import Lightbox, { type Photo } from './Lightbox';
 
@@ -26,8 +27,8 @@ export function usePhotos(): Photo[] {
 }
 
 export default function Memories() {
-  const t = config.content;
   const { wish } = useWish();
+  const t = getUi(wish.lang);
   const reduced = useReducedMotion();
   const photos = usePhotos();
   const [open, setOpen] = useState<number | null>(null);
