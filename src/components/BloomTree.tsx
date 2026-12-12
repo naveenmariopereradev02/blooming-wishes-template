@@ -9,7 +9,7 @@
  * so transform-origin (0,0) works identically across Chrome, Safari, and Firefox.
  */
 import { useReducedMotion } from 'framer-motion';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useId, useMemo } from 'react';
 import { seeded } from '../lib/hooks';
 import type { HeartTone } from './GlossyHeart';
 
@@ -227,15 +227,25 @@ interface Props {
   onBloomed: () => void;
   className?: string;
   tones?: HeartTone[];
+  instant?: boolean;
 }
 
-export default function BloomTree({ onBloomed, className, tones }: Props) {
+export default function BloomTree({ onBloomed, className, tones, instant = false }: Props) {
   const reduced = useReducedMotion();
+  const uid = useId();
+  const skipAnim = !!reduced || instant;
+  const barkId = `${uid}-bark`;
+  const groundId = `${uid}-ground`;
+  const maskId = `${uid}-trunk-reveal`;
 
   useEffect(() => {
+    if (instant) {
+      onBloomed();
+      return;
+    }
     const id = window.setTimeout(onBloomed, reduced ? 900 : BLOOM_TOTAL_MS);
     return () => window.clearTimeout(id);
-  }, [onBloomed, reduced]);
+  }, [onBloomed, reduced, instant]);
 
   // Sort hearts back-to-front by y so lower hearts overlap upper ones naturally
   const blooms = useMemo(() => [...BLOOMS].sort((a, b) => a.y - b.y), []);
@@ -249,17 +259,17 @@ export default function BloomTree({ onBloomed, className, tones }: Props) {
       aria-label="A heart-shaped tree that grows and blooms with glossy hearts"
     >
       <defs>
-        <linearGradient id="bark" gradientUnits="userSpaceOnUse" x1="200" y1="600" x2="300" y2="80">
+        <linearGradient id={barkId} gradientUnits="userSpaceOnUse" x1="200" y1="600" x2="300" y2="80">
           <stop offset="0" stopColor="#7a2c37" />
           <stop offset="0.55" stopColor="#9a4552" />
           <stop offset="1" stopColor="#b35a66" />
         </linearGradient>
-        <radialGradient id="ground" cx="50%" cy="50%" r="50%">
+        <radialGradient id={groundId} cx="50%" cy="50%" r="50%">
           <stop offset="0" stopColor="#e9b7ad" stopOpacity="0.6" />
           <stop offset="1" stopColor="#e9b7ad" stopOpacity="0" />
         </radialGradient>
         {/* Smoothly reveals the tapered trunk upward */}
-        <mask id="trunk-reveal">
+        <mask id={maskId}>
           <path
             d={`M250 ${VB_H + 8} C 246 530, 254 465, ${TRUNK_TOP.x} ${TRUNK_TOP.y - 8}`}
             fill="none"
@@ -267,32 +277,32 @@ export default function BloomTree({ onBloomed, className, tones }: Props) {
             strokeWidth="44"
             strokeLinecap="round"
             pathLength={1}
-            className={reduced ? undefined : 'draw-stroke'}
-            style={reduced ? undefined : ({ '--delay': '0.2s', '--dur': '0.75s' } as React.CSSProperties)}
+            className={skipAnim ? undefined : 'draw-stroke'}
+            style={skipAnim ? undefined : ({ '--delay': '0.2s', '--dur': '0.75s' } as React.CSSProperties)}
           />
         </mask>
       </defs>
 
-      <ellipse cx="250" cy="594" rx="110" ry="10" fill="url(#ground)" />
+      <ellipse cx="250" cy="594" rx="110" ry="10" fill={`url(#${groundId})`} />
 
       {/* Smoothly tapered trunk */}
       <path
         d={`M238 ${VB_H} C 242 530, 244 465, ${(TRUNK_TOP.x - 6).toFixed(1)} ${TRUNK_TOP.y.toFixed(1)} L ${(TRUNK_TOP.x + 6).toFixed(1)} ${TRUNK_TOP.y.toFixed(1)} C 256 465, 258 530, 262 ${VB_H} Z`}
-        fill="url(#bark)"
-        mask="url(#trunk-reveal)"
+        fill={`url(#${barkId})`}
+        mask={`url(#${maskId})`}
       />
 
       {/* Heart-shaped branches */}
-      <g fill="none" stroke="url(#bark)" strokeLinecap="round" strokeLinejoin="round">
+      <g fill="none" stroke={`url(#${barkId})`} strokeLinecap="round" strokeLinejoin="round">
         {BRANCHES.map((b, i) => (
           <path
             key={i}
             d={b.d}
             strokeWidth={b.width}
             pathLength={1}
-            className={reduced ? undefined : 'draw-stroke'}
+            className={skipAnim ? undefined : 'draw-stroke'}
             style={
-              reduced
+              skipAnim
                 ? undefined
                 : ({ '--delay': `${b.delay.toFixed(2)}s`, '--dur': `${b.duration}s` } as React.CSSProperties)
             }
@@ -305,12 +315,14 @@ export default function BloomTree({ onBloomed, className, tones }: Props) {
         {blooms.map((h, i) => (
           <g key={i} transform={`translate(${h.x.toFixed(1)} ${h.y.toFixed(1)})`}>
             <g
-              className="tree-heart"
+              className={instant ? undefined : 'tree-heart'}
               style={
-                {
-                  '--r': `${h.rot.toFixed(1)}deg`,
-                  animationDelay: reduced ? '0s' : `${h.delay.toFixed(3)}s`,
-                } as React.CSSProperties
+                instant
+                  ? { transform: `rotate(${h.rot.toFixed(1)}deg)` }
+                  : ({
+                      '--r': `${h.rot.toFixed(1)}deg`,
+                      animationDelay: reduced ? '0s' : `${h.delay.toFixed(3)}s`,
+                    } as React.CSSProperties)
               }
             >
               <use
