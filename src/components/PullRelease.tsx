@@ -15,9 +15,10 @@
 import confetti from 'canvas-confetti';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { config } from '../config';
 import { seeded } from '../lib/hooks';
+import { getUi } from '../lib/i18n';
 import { useMusic } from '../lib/music';
+import { useWish } from '../lib/wish';
 import { GlossyHeart, HEART_PATH, type HeartTone } from './GlossyHeart';
 
 interface Props {
@@ -48,7 +49,8 @@ function normalizeAngleDiff(a: number, b: number) {
 }
 
 export default function PullRelease({ onLaunch }: Props) {
-  const t = config.content;
+  const { wish } = useWish();
+  const t = getUi(wish.lang);
   const music = useMusic();
   const reduced = !!useReducedMotion();
 

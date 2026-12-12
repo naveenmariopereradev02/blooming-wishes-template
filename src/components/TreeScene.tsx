@@ -3,7 +3,8 @@
  * Desktop: card left, tree right.  Mobile: tree on top, card below (one screen).
  */
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { config } from '../config';
+import { getUi } from '../lib/i18n';
+import { getPreset } from '../lib/presets';
 import { useWish } from '../lib/wish';
 import BloomTree from './BloomTree';
 import { ChevronIcon } from './Icons';
@@ -14,13 +15,15 @@ interface Props {
 }
 
 export default function TreeScene({ bloomed, onBloomed }: Props) {
-  const t = config.content;
   const { wish } = useWish();
+  const ui = getUi(wish.lang);
+  const preset = getPreset(wish.occasion);
+  const nonLatin = wish.lang && wish.lang !== 'en';
   const reduced = useReducedMotion();
 
   return (
     <section
-      aria-label={t.treeTitle}
+      aria-label={ui.treeTitle}
       className="relative mx-auto grid min-h-[100svh] w-full max-w-6xl grid-rows-[1fr_auto] items-center gap-3 px-4 sm:px-8 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] md:grid-rows-1 md:gap-8"
       style={{
         paddingTop: 'max(64px, calc(env(safe-area-inset-top) + 56px))',
@@ -32,6 +35,7 @@ export default function TreeScene({ bloomed, onBloomed }: Props) {
         <div className="flex h-full w-full max-w-6xl items-end justify-center md:justify-end md:px-8 md:pb-[2svh]">
           <BloomTree
             onBloomed={onBloomed}
+            tones={preset.heartTones}
             className="h-[min(52svh,500px)] w-auto max-w-full md:h-[min(82svh,680px)] md:max-w-[56vw]"
           />
         </div>
@@ -44,17 +48,17 @@ export default function TreeScene({ bloomed, onBloomed }: Props) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.6, duration: 1, ease: [0.2, 0.7, 0.2, 1] }}
       >
-        <p className="font-body text-muted text-[clamp(0.95rem,3.4vw,1.1rem)] italic">{t.treeKicker}</p>
+        <p className="font-body text-muted text-[clamp(0.95rem,3.4vw,1.1rem)] italic">{ui.treeKicker}</p>
         <p
           className="font-script text-rose my-1 leading-[1.08]"
           style={{
-            fontSize: 'clamp(2.5rem, min(10vw, 9svh), 4.1rem)',
+            fontSize: nonLatin ? 'clamp(1.6rem, min(6.5vw, 6svh), 2.5rem)' : 'clamp(2.5rem, min(10vw, 9svh), 4.1rem)',
             textShadow: '0 2px 12px rgba(217,68,82,.15)',
           }}
         >
           {wish.treeScript}
         </p>
-        <p className="font-body text-ink/70 text-[clamp(0.95rem,3.4vw,1.1rem)]">{t.treeSubline}</p>
+        <p className="font-body text-ink/70 text-[clamp(0.95rem,3.4vw,1.1rem)]">{ui.treeSubline}</p>
       </motion.div>
 
       {/* "scroll for memories" pill – appears once the tree has bloomed */}
@@ -69,7 +73,7 @@ export default function TreeScene({ bloomed, onBloomed }: Props) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.6 }}
           >
-            {t.scrollPill}
+            {ui.scrollPill}
             <span className="animate-float inline-block">
               <ChevronIcon dir="down" size={16} />
             </span>

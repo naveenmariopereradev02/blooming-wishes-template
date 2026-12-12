@@ -8,6 +8,7 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { useEffect } from 'react';
 import { config } from '../config';
+import { getPresetText, getUi } from '../lib/i18n';
 import { useWish } from '../lib/wish';
 
 interface Props {
@@ -15,8 +16,10 @@ interface Props {
 }
 
 export default function Splash({ onDone }: Props) {
-  const t = config.content;
   const { wish } = useWish();
+  const ui = getUi(wish.lang);
+  const presetText = getPresetText(wish.occasion, wish.lang);
+  const nonLatin = wish.lang && wish.lang !== 'en';
   const reduced = useReducedMotion();
 
   useEffect(() => {
@@ -68,22 +71,22 @@ export default function Splash({ onDone }: Props) {
         />
 
         <motion.p {...rise(0.3)} className="font-body relative mb-[1.2svh] text-[clamp(0.95rem,3.4vw,1.25rem)] text-white/85 italic">
-          {t.splashKicker}
+          {ui.splashKicker}
         </motion.p>
 
         <h1
-          className="font-display relative leading-[0.92] font-bold text-white"
+          className="font-display relative leading-[0.94] font-bold text-white"
           style={{
-            fontSize: 'clamp(2.8rem, min(15vw, 16.5dvh), 9.2rem)',
+            fontSize: nonLatin ? 'clamp(2rem, min(10.5vw, 12.5dvh), 6rem)' : 'clamp(2.8rem, min(15vw, 16.5dvh), 9.2rem)',
             textShadow: '0 6px 30px rgba(90, 10, 25, .25)',
             letterSpacing: '-0.01em',
           }}
         >
           <motion.span {...rise(0.55)} className="block">
-            {t.splashTitleTop}
+            {presetText.splashTitleTop}
           </motion.span>
           <motion.span {...rise(0.8)} className="relative block">
-            {t.splashTitleBottom}
+            {presetText.splashTitleBottom}
             {/* Hand-drawn gold underline – two strokes */}
             <svg
               aria-hidden
