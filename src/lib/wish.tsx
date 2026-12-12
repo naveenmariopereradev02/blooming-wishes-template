@@ -219,3 +219,27 @@ export function useWish() {
   if (!ctx) throw new Error('useWish must be used inside <WishProvider>');
   return ctx;
 }
+
+/** Supplies a read-only WishData override (e.g. debounced Studio live preview) to reused scene components. */
+export function WishOverrideProvider({
+  wish,
+  isSharedLink = false,
+  children,
+}: {
+  wish: WishData;
+  isSharedLink?: boolean;
+  children: ReactNode;
+}) {
+  const value = useMemo<WishCtx>(
+    () => ({
+      wish,
+      isSharedLink,
+      updateWish: () => {},
+      setPreviewFiles: () => {},
+      clearPreviewPhotos: () => {},
+      resetWish: () => {},
+    }),
+    [wish, isSharedLink],
+  );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
