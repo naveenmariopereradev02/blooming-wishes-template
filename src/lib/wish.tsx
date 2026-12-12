@@ -7,28 +7,11 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { config, type ThemeId } from '../config';
+import type { PreviewPhoto, WishConfig } from '../types/wish';
+import { decodeWishPayload, encodeWishPayload } from './codec';
 
-export interface PreviewPhoto {
-  src: string;
-  alt: string;
-}
-
-export interface WishData {
-  theme: ThemeId;
-  callName: string;
-  splashSubtitle: string;
-  treeScript: string;
-  memoriesTitle: string;
-  messageTitle: string;
-  messageLines: string[];
-  signature: string;
-  giftTitle: string;
-  giftText: string;
-  giftBadge: string;
-  finalLine: string;
-  /** Session-only local object URLs selected in the Wish Creator (not encoded into URL). */
-  previewPhotos: PreviewPhoto[];
-}
+export type WishData = WishConfig;
+export type { PreviewPhoto };
 
 export interface ThemeMeta {
   id: ThemeId;
@@ -46,9 +29,8 @@ export const THEME_META: ThemeMeta[] = [
   { id: 'emerald', name: 'Sage & Gold', cream: '#f3faf6', rose: '#1f7a5c', gold: '#d9a441', wine: '#144535' },
 ];
 
-const VALID_THEMES = new Set<ThemeId>(['rose', 'sunset', 'lavender', 'emerald']);
-
 export const DEFAULT_WISH: WishData = {
+  v: 2,
   theme: config.theme,
   callName: config.callName,
   splashSubtitle: config.content.splashSubtitle,
@@ -64,95 +46,11 @@ export const DEFAULT_WISH: WishData = {
   previewPhotos: [],
 };
 
-// Compact wire keys keep shared URLs short and clean
-interface CompactPayload {
-  t?: ThemeId;
-  c?: string;
-  ss?: string;
-  ts?: string;
-  mt?: string;
-  mti?: string;
-  ml?: string[];
-  sg?: string;
-  gt?: string;
-  gx?: string;
-  gb?: string;
-  fl?: string;
-}
-
-function toBase64Url(str: string): string {
-  const bytes = new TextEncoder().encode(str);
-  let bin = '';
-  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
-function fromBase64Url(b64: string): string {
-  const norm = b64.replace(/-/g, '+').replace(/_/g, '/');
-  const pad = norm.length % 4 ? '='.repeat(4 - (norm.length % 4)) : '';
-  const bin = atob(norm + pad);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new TextDecoder().decode(bytes);
-}
-
-function decodeWishFromSearch(search: string): { wish: WishData; isShared: boolean } {
-  try {
-    const raw = new URLSearchParams(search).get('w');
-    if (!raw) return { wish: DEFAULT_WISH, isShared: false };
-    const p = JSON.parse(fromBase64Url(raw)) as CompactPayload;
-    if (!p || typeof p !== 'object') return { wish: DEFAULT_WISH, isShared: false };
-
-    const safeStr = (v: unknown, fb: string) => (typeof v === 'string' && v.trim() ? v : fb);
-    const safeLines =
-      Array.isArray(p.ml) && p.ml.some((l) => typeof l === 'string' && l.trim())
-        ? p.ml.filter((l): l is string => typeof l === 'string' && l.trim().length > 0).slice(0, 12)
-        : DEFAULT_WISH.messageLines;
-
-    return {
-      isShared: true,
-      wish: {
-        theme: p.t && VALID_THEMES.has(p.t) ? p.t : DEFAULT_WISH.theme,
-        callName: safeStr(p.c, DEFAULT_WISH.callName),
-        splashSubtitle: safeStr(p.ss, DEFAULT_WISH.splashSubtitle),
-        treeScript: safeStr(p.ts, DEFAULT_WISH.treeScript),
-        memoriesTitle: safeStr(p.mt, DEFAULT_WISH.memoriesTitle),
-        messageTitle: safeStr(p.mti, DEFAULT_WISH.messageTitle),
-        messageLines: safeLines,
-        signature: safeStr(p.sg, DEFAULT_WISH.signature),
-        giftTitle: safeStr(p.gt, DEFAULT_WISH.giftTitle),
-        giftText: safeStr(p.gx, DEFAULT_WISH.giftText),
-        giftBadge: safeStr(p.gb, DEFAULT_WISH.giftBadge),
-        finalLine: safeStr(p.fl, DEFAULT_WISH.finalLine),
-        previewPhotos: [],
-      },
-    };
-  } catch {
-    return { wish: DEFAULT_WISH, isShared: false };
-  }
-}
-
-/** Encodes only fields changed from defaults into a shareable `?w=` URL. */
+/** Encodes changed fields as `{ v: 2, ... }` compressed with lz-string. */
 export function encodeWishToUrl(wish: WishData): string {
-  const payload: CompactPayload = {};
-  if (wish.theme !== DEFAULT_WISH.theme) payload.t = wish.theme;
-  if (wish.callName !== DEFAULT_WISH.callName) payload.c = wish.callName;
-  if (wish.splashSubtitle !== DEFAULT_WISH.splashSubtitle) payload.ss = wish.splashSubtitle;
-  if (wish.treeScript !== DEFAULT_WISH.treeScript) payload.ts = wish.treeScript;
-  if (wish.memoriesTitle !== DEFAULT_WISH.memoriesTitle) payload.mt = wish.memoriesTitle;
-  if (wish.messageTitle !== DEFAULT_WISH.messageTitle) payload.mti = wish.messageTitle;
-  if (JSON.stringify(wish.messageLines) !== JSON.stringify(DEFAULT_WISH.messageLines)) {
-    payload.ml = wish.messageLines;
-  }
-  if (wish.signature !== DEFAULT_WISH.signature) payload.sg = wish.signature;
-  if (wish.giftTitle !== DEFAULT_WISH.giftTitle) payload.gt = wish.giftTitle;
-  if (wish.giftText !== DEFAULT_WISH.giftText) payload.gx = wish.giftText;
-  if (wish.giftBadge !== DEFAULT_WISH.giftBadge) payload.gb = wish.giftBadge;
-  if (wish.finalLine !== DEFAULT_WISH.finalLine) payload.fl = wish.finalLine;
-
+  const encoded = encodeWishPayload(wish, DEFAULT_WISH);
   const base = `${window.location.origin}${window.location.pathname}`;
-  if (Object.keys(payload).length === 0) return base;
-  return `${base}?w=${toBase64Url(JSON.stringify(payload))}`;
+  return encoded ? `${base}?w=${encoded}` : base;
 }
 
 /** Exports a ready-to-save `src/config.ts` file matching the user's studio edits. */
@@ -244,7 +142,10 @@ const Ctx = createContext<WishCtx | null>(null);
 
 export function WishProvider({ children }: { children: ReactNode }) {
   const initial = useMemo(
-    () => (typeof window !== 'undefined' ? decodeWishFromSearch(window.location.search) : { wish: DEFAULT_WISH, isShared: false }),
+    () =>
+      typeof window !== 'undefined'
+        ? decodeWishPayload(window.location.search, DEFAULT_WISH)
+        : { wish: DEFAULT_WISH, isShared: false },
     [],
   );
 
@@ -252,14 +153,15 @@ export function WishProvider({ children }: { children: ReactNode }) {
   const [isSharedLink, setIsSharedLink] = useState<boolean>(initial.isShared);
   const objectUrlsRef = useRef<string[]>([]);
 
-  // Apply active theme to <html> immediately on change
+  // Apply active theme and language to <html> immediately on change
   useEffect(() => {
     if (wish.theme === 'rose') {
       delete document.documentElement.dataset.theme;
     } else {
       document.documentElement.dataset.theme = wish.theme;
     }
-  }, [wish.theme]);
+    document.documentElement.lang = wish.lang ?? 'en';
+  }, [wish.theme, wish.lang]);
 
   // Revoke any object URLs created for local photo preview on unmount
   useEffect(() => {
