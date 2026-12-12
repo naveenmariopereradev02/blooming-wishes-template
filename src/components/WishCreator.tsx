@@ -5,21 +5,22 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useFocusTrap, useScrollLock } from '../lib/hooks';
+import { useDebouncedValue, useFocusTrap, useScrollLock } from '../lib/hooks';
 import { getPresetText, getUi, LANGUAGES } from '../lib/i18n';
 import { applyPreset, OCCASION_PRESETS } from '../lib/presets';
-import { encodeWishToUrl, generateConfigTs, THEME_META, useWish } from '../lib/wish';
+import { encodeWishToUrl, generateConfigTs, THEME_META, useWish, WishOverrideProvider } from '../lib/wish';
 import type { LangCode, OccasionId } from '../types/wish';
 import { CloseIcon } from './Icons';
+import WishView, { type WishStage } from './WishView';
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  onPreview: () => void;
 }
 
-export default function WishCreator({ open, onClose, onPreview }: Props) {
+export default function WishCreator({ open, onClose }: Props) {
   const { wish, updateWish, setPreviewFiles, clearPreviewPhotos, resetWish } = useWish();
+  const debouncedWish = useDebouncedValue(wish, 150);
   const ui = getUi(wish.lang);
   const activeLang: LangCode = wish.lang ?? 'en';
   const activeOccasion: OccasionId = wish.occasion ?? 'birthday';
@@ -28,6 +29,8 @@ export default function WishCreator({ open, onClose, onPreview }: Props) {
 
   const [linesText, setLinesText] = useState(() => wish.messageLines.join('\n'));
   const [copied, setCopied] = useState(false);
+  const [mobileTab, setMobileTab] = useState<'form' | 'preview'>('form');
+  const [previewStage, setPreviewStage] = useState<WishStage>('main');
 
   // Sync textarea when opened or reset
   useEffect(() => {
@@ -101,13 +104,13 @@ export default function WishCreator({ open, onClose, onPreview }: Props) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="creator-title"
-            className="bg-cream shadow-card flex max-h-[92svh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[26px] border border-white/80 sm:rounded-[26px]"
+            className="bg-cream shadow-card flex h-[94svh] max-h-[94svh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[26px] border border-white/80 sm:rounded-[26px] lg:max-w-6xl"
             initial={{ opacity: 0, y: reduced ? 0 : 28 }}
             animate={{ opacity: 1, y: 0, transition: { duration: 0.28, ease: 'easeOut' } }}
             exit={{ opacity: 0, y: reduced ? 0 : 20, transition: { duration: 0.2 } }}
           >
             {/* Header */}
-            <div className="flex items-start justify-between gap-3 border-b border-black/5 bg-white/70 px-5 py-4 sm:px-7">
+            <div className="flex items-start justify-between gap-3 border-b border-black/5 bg-white/70 px-5 py-3.5 sm:px-7">
               <div>
                 <h2 id="creator-title" className="font-display text-wine text-lg font-bold sm:text-xl">
                   {ui.studioTitle}
@@ -127,8 +130,40 @@ export default function WishCreator({ open, onClose, onPreview }: Props) {
               </button>
             </div>
 
-            {/* Scrollable Body */}
-            <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-7">
+            {/* Mobile Form / Preview Tabs */}
+            <div
+              role="tablist"
+              aria-label="Studio view"
+              className="grid grid-cols-2 border-b border-black/8 bg-white/60 p-1.5 lg:hidden"
+            >
+              {(['form', 'preview'] as const).map((tab) => {
+                const selected = mobileTab === tab;
+                return (
+                  <button
+                    key={tab}
+                    role="tab"
+                    type="button"
+                    aria-selected={selected}
+                    aria-controls={`studio-panel-${tab}`}
+                    onClick={() => setMobileTab(tab)}
+                    className={`font-display min-h-[44px] rounded-xl text-xs font-semibold tracking-wide transition-all ${
+                      selected
+                        ? 'bg-[var(--color-rose)] text-white shadow-sm'
+                        : 'text-[var(--color-wine-soft)] hover:bg-white/70'
+                    }`}
+                  >
+                    {tab === 'form' ? ui.tabForm : ui.tabPreview}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Split Body: Form (left) | Phone-Frame Preview (right on lg+, tab on mobile) */}
+            <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+              <div
+                id="studio-panel-form"
+                className={`${mobileTab === 'form' ? 'block' : 'hidden'} min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-7 lg:block`}
+              >
               {/* 0. Occasion Presets & Language */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
@@ -388,6 +423,57 @@ export default function WishCreator({ open, onClose, onPreview }: Props) {
                   className="font-body text-ink mt-3 block w-full text-sm file:mr-3 file:min-h-[40px] file:cursor-pointer file:rounded-full file:border-0 file:bg-[var(--color-blush)] file:px-4 file:py-1.5 file:font-semibold file:text-[var(--color-wine)]"
                 />
               </div>
+              </div>
+
+              {/* Live Phone-Frame Preview */}
+              <aside
+                id="studio-panel-preview"
+                aria-label={ui.livePreviewLabel}
+                className={`${
+                  mobileTab === 'preview' ? 'flex' : 'hidden'
+                } min-h-0 flex-1 flex-col items-center justify-start gap-3 overflow-y-auto border-black/8 bg-black/[0.03] px-4 py-4 lg:flex lg:w-[400px] lg:flex-none lg:justify-center lg:border-l xl:w-[420px]`}
+              >
+                {/* Stage Switcher */}
+                <div className="flex items-center gap-1 rounded-full border border-black/10 bg-white/85 p-1 shadow-xs">
+                  {(
+                    [
+                      ['main', ui.stageWish],
+                      ['splash', ui.stageSplash],
+                      ['pull', ui.stageBow],
+                    ] as const
+                  ).map(([stageKey, label]) => {
+                    const active = previewStage === stageKey;
+                    return (
+                      <button
+                        key={stageKey}
+                        type="button"
+                        onClick={() => setPreviewStage(stageKey)}
+                        aria-pressed={active}
+                        className={`font-display min-h-[44px] rounded-full px-3.5 text-xs font-semibold transition-colors ${
+                          active
+                            ? 'bg-[var(--color-rose)] text-white shadow-xs'
+                            : 'text-[var(--color-wine-soft)] hover:bg-black/5'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Phone Bezel */}
+                <div className="relative flex min-h-[420px] w-[min(100%,340px)] flex-1 max-h-[620px] flex-col overflow-hidden rounded-[36px] border-[8px] border-[#21181c] bg-[#21181c] shadow-[0_24px_60px_-20px_rgba(33,24,28,0.45)] lg:h-[min(640px,74svh)] lg:flex-none">
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute top-2 left-1/2 z-50 h-4 w-24 -translate-x-1/2 rounded-full bg-[#21181c]"
+                  />
+                  <div className="relative flex-1 overflow-hidden rounded-[28px] bg-[var(--color-cream)]">
+                    <WishOverrideProvider wish={debouncedWish}>
+                      <WishView preview stage={previewStage} onStageChange={setPreviewStage} />
+                    </WishOverrideProvider>
+                  </div>
+                </div>
+              </aside>
             </div>
 
             {/* Footer Actions */}
@@ -396,7 +482,7 @@ export default function WishCreator({ open, onClose, onPreview }: Props) {
                 <button
                   type="button"
                   onClick={copyShareLink}
-                  className="font-display text-wine border-wine/20 hover:bg-blush/40 min-h-[44px] rounded-full border bg-white px-4 text-xs font-semibold transition-colors sm:text-sm"
+                  className="btn-rose !min-h-[44px] px-5 py-2 text-xs sm:text-sm"
                 >
                   {copied ? '✓ Link Copied!' : 'Copy Share Link'}
                 </button>
@@ -407,17 +493,14 @@ export default function WishCreator({ open, onClose, onPreview }: Props) {
                 >
                   Download config.ts
                 </button>
-                <button
-                  type="button"
-                  onClick={resetWish}
-                  className="font-body text-muted hover:text-wine min-h-[44px] px-2.5 text-sm italic"
-                >
-                  Reset
-                </button>
               </div>
 
-              <button type="button" onClick={onPreview} className="btn-rose !min-h-[44px] px-5 py-2 text-sm">
-                Preview Wish →
+              <button
+                type="button"
+                onClick={resetWish}
+                className="font-body text-muted hover:text-wine min-h-[44px] px-2.5 text-sm italic"
+              >
+                Reset
               </button>
             </div>
           </motion.div>
