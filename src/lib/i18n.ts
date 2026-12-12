@@ -39,6 +39,12 @@ export interface UiStrings {
   studioSubtitle: string;
   occasionLabel: string;
   languageLabel: string;
+  tabForm: string;
+  tabPreview: string;
+  livePreviewLabel: string;
+  stageWish: string;
+  stageSplash: string;
+  stageBow: string;
 }
 
 export interface PresetText {
@@ -84,6 +90,12 @@ const PACKS: Record<LangCode, LangPack> = {
       studioSubtitle: 'Pick an occasion, language, theme & write your personal note.',
       occasionLabel: 'Occasion Preset',
       languageLabel: 'Language',
+      tabForm: 'Edit',
+      tabPreview: 'Live Preview',
+      livePreviewLabel: 'Live Preview',
+      stageWish: 'Tree & Letter',
+      stageSplash: 'Splash',
+      stageBow: 'Bow',
     },
     presets: {
       birthday: {
@@ -212,6 +224,13 @@ const PACKS: Record<LangCode, LangPack> = {
       studioSubtitle: 'අවස්ථාව, භාෂාව, වර්ණ තේමාව සහ ඔබේ පණිවිඩය තෝරන්න.',
       occasionLabel: 'අවස්ථාව',
       languageLabel: 'භාෂාව',
+      // REVIEW: native speaker
+      tabForm: 'සකසන්න',
+      tabPreview: 'පෙරදසුන',
+      livePreviewLabel: 'සජීවී පෙරදසුන',
+      stageWish: 'ගස සහ ලිපිය',
+      stageSplash: 'ආරම්භය',
+      stageBow: 'දුන්න',
     },
     presets: {
       birthday: {
@@ -333,6 +352,13 @@ const PACKS: Record<LangCode, LangPack> = {
       studioSubtitle: 'நிகழ்வு, மொழி, நிறம் மற்றும் உங்கள் செய்தியைத் தேர்ந்தெடுக்கவும்.',
       occasionLabel: 'நிகழ்வு',
       languageLabel: 'மொழி',
+      // REVIEW: native speaker
+      tabForm: 'திருத்து',
+      tabPreview: 'முன்னோட்டம்',
+      livePreviewLabel: 'நேரடி முன்னோட்டம்',
+      stageWish: 'மரம் & கடிதம்',
+      stageSplash: 'முகப்பு',
+      stageBow: 'வில்',
     },
     presets: {
       birthday: {
@@ -453,6 +479,13 @@ const PACKS: Record<LangCode, LangPack> = {
       studioSubtitle: 'अवसर, भाषा, रंग और अपना संदेश चुनें।',
       occasionLabel: 'अवसर',
       languageLabel: 'भाषा',
+      // REVIEW: native speaker
+      tabForm: 'संपादित करें',
+      tabPreview: 'प्रीव्यू',
+      livePreviewLabel: 'लाइव प्रीव्यू',
+      stageWish: 'पेड़ और पत्र',
+      stageSplash: 'स्प्लैश',
+      stageBow: 'धनुष',
     },
     presets: {
       birthday: {
