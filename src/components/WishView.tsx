@@ -7,9 +7,11 @@ import memoryFiles from 'virtual:memories';
 import { config } from '../config';
 import { useScrollLock } from '../lib/hooks';
 import { getUi } from '../lib/i18n';
+import { useMusic } from '../lib/music';
 import { useWish } from '../lib/wish';
 import Controls from './Controls';
 import GiftModal from './GiftModal';
+import { SoundIcon } from './Icons';
 import Memories from './Memories';
 import MessageCard from './MessageCard';
 import Petals from './Petals';
@@ -28,6 +30,7 @@ interface Props {
 
 export default function WishView({ preview = false, stage: controlledStage, onStageChange, onOpenCreator }: Props) {
   const { wish, isSharedLink } = useWish();
+  const music = useMusic();
   const t = getUi(wish.lang);
 
   const [internalStage, setInternalStage] = useState<WishStage>(preview ? 'main' : 'pull');
@@ -158,6 +161,21 @@ export default function WishView({ preview = false, stage: controlledStage, onSt
       lang={wish.lang ?? 'en'}
       className="bg-warm relative h-full w-full overflow-hidden"
     >
+      {music.available && (
+        <button
+          type="button"
+          onClick={music.toggleMute}
+          aria-label={!music.playing || music.muted ? 'Unmute music' : 'Mute music'}
+          aria-pressed={music.playing && !music.muted}
+          className={`icon-btn absolute top-7 right-2.5 z-50 !min-h-[40px] !min-w-[40px] border backdrop-blur-md transition-colors ${
+            stage === 'splash'
+              ? 'border-white/25 bg-white/15 text-white hover:bg-white/25'
+              : 'border-white/80 bg-white/75 text-wine hover:bg-white/95'
+          }`}
+        >
+          <SoundIcon muted={!music.playing || music.muted} />
+        </button>
+      )}
       <div className="h-full w-full overflow-y-auto overflow-x-hidden overscroll-contain">{content}</div>
     </div>
   );
