@@ -14,7 +14,7 @@
  */
 import confetti from 'canvas-confetti';
 import { motion, useReducedMotion } from 'framer-motion';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { seeded } from '../lib/hooks';
 import { getUi } from '../lib/i18n';
 import { useMusic } from '../lib/music';
@@ -23,6 +23,7 @@ import { GlossyHeart, HEART_PATH, type HeartTone } from './GlossyHeart';
 
 interface Props {
   onLaunch: () => void;
+  contained?: boolean;
 }
 
 const MAX_PULL = 96;
@@ -48,40 +49,56 @@ function normalizeAngleDiff(a: number, b: number) {
   return d;
 }
 
-export default function PullRelease({ onLaunch }: Props) {
+export default function PullRelease({ onLaunch, contained = false }: Props) {
   const { wish } = useWish();
   const t = getUi(wish.lang);
   const music = useMusic();
   const reduced = !!useReducedMotion();
+  const uid = useId();
+  const bowWoodId = `${uid}-bow-wood`;
+  const sectionRef = useRef<HTMLElement>(null);
 
   const [vp, setVp] = useState(() => ({
-    w: typeof window !== 'undefined' ? window.innerWidth : 1200,
-    h: typeof window !== 'undefined' ? window.innerHeight : 800,
+    w: contained ? 340 : typeof window !== 'undefined' ? window.innerWidth : 1200,
+    h: contained ? 600 : typeof window !== 'undefined' ? window.innerHeight : 800,
   }));
 
   useEffect(() => {
+    if (contained) {
+      const el = sectionRef.current;
+      if (!el) return;
+      const sync = () => {
+        if (el.clientWidth > 0 && el.clientHeight > 0) {
+          setVp({ w: el.clientWidth, h: el.clientHeight });
+        }
+      };
+      sync();
+      const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(sync) : null;
+      ro?.observe(el);
+      return () => ro?.disconnect();
+    }
     const update = () => setVp({ w: window.innerWidth, h: window.innerHeight });
     update();
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
-  }, []);
+  }, [contained]);
 
   // Responsive layout coordinates for the target heart and Cupid bow
   const portrait = vp.h > vp.w && vp.w < 640;
-  const heartSize = Math.round(Math.max(104, Math.min(172, Math.min(vp.w, vp.h) * 0.27)));
+  const heartSize = Math.round(Math.max(contained ? 76 : 104, Math.min(172, Math.min(vp.w, vp.h) * 0.27)));
   const heartPos = useMemo(
     () => ({
-      x: Math.round(vp.w * (portrait ? 0.54 : 0.55)),
-      y: Math.round(vp.h * (portrait ? 0.36 : 0.39)),
+      x: Math.round(vp.w * (contained ? 0.56 : portrait ? 0.54 : 0.55)),
+      y: Math.round(vp.h * (contained ? 0.37 : portrait ? 0.36 : 0.39)),
     }),
-    [vp.w, vp.h, portrait],
+    [vp.w, vp.h, portrait, contained],
   );
   const bowPos = useMemo(
     () => ({
-      x: Math.round(vp.w * (portrait ? 0.28 : 0.31)),
-      y: Math.round(vp.h * (portrait ? 0.69 : 0.69)),
+      x: Math.round(vp.w * (contained ? 0.3 : portrait ? 0.28 : 0.31)),
+      y: Math.round(vp.h * (contained ? 0.67 : 0.69)),
     }),
-    [vp.w, vp.h, portrait],
+    [vp.w, vp.h, portrait, contained],
   );
   const restAngle = useMemo(
     () => Math.atan2(heartPos.y - bowPos.y, heartPos.x - bowPos.x),
@@ -410,11 +427,16 @@ export default function PullRelease({ onLaunch }: Props) {
 
   return (
     <motion.section
-      className="bg-warm fixed inset-0 z-30 flex flex-col items-center justify-between overflow-hidden touch-none select-none"
-      style={{
-        paddingTop: 'max(8dvh, calc(env(safe-area-inset-top) + 44px))',
-        paddingBottom: 'max(6dvh, calc(env(safe-area-inset-bottom) + 24px))',
-      }}
+      ref={sectionRef}
+      className={`bg-warm ${contained ? 'absolute' : 'fixed'} inset-0 z-30 flex flex-col items-center justify-between overflow-hidden touch-none select-none`}
+      style={
+        contained
+          ? { paddingTop: 34, paddingBottom: 16 }
+          : {
+              paddingTop: 'max(8dvh, calc(env(safe-area-inset-top) + 44px))',
+              paddingBottom: 'max(6dvh, calc(env(safe-area-inset-bottom) + 24px))',
+            }
+      }
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -436,7 +458,7 @@ export default function PullRelease({ onLaunch }: Props) {
 
       {/* ── Target Big Glossy Heart (centre-upper) ───────────────────────── */}
       <div
-        className="pointer-events-none fixed"
+        className="pointer-events-none absolute"
         style={{
           left: heartPos.x,
           top: heartPos.y,
@@ -556,7 +578,7 @@ export default function PullRelease({ onLaunch }: Props) {
             }
           }}
           aria-label="Cupid's bow aimed at the heart. Drag back and release to shoot, or press Enter."
-          className="fixed z-35 h-36 w-36 cursor-grab rounded-full bg-transparent active:cursor-grabbing"
+          className="absolute z-35 h-36 w-36 cursor-grab rounded-full bg-transparent active:cursor-grabbing"
           style={{ left: bowPos.x - 72, top: bowPos.y - 72 }}
         />
       )}
@@ -569,13 +591,13 @@ export default function PullRelease({ onLaunch }: Props) {
         viewBox={`0 0 ${vp.w} ${vp.h}`}
         width={vp.w}
         height={vp.h}
-        className="pointer-events-none fixed inset-0 z-32 h-full w-full overflow-visible"
+        className="pointer-events-none absolute inset-0 z-32 h-full w-full overflow-visible"
         initial={{ opacity: 0 }}
         animate={{ opacity: heartPhase === 'exploded' ? 0 : 1 }}
         transition={{ duration: 0.35 }}
       >
         <defs>
-          <linearGradient id="bow-wood" x1="0" y1="-60" x2="0" y2="60" gradientUnits="userSpaceOnUse">
+          <linearGradient id={bowWoodId} x1="0" y1="-60" x2="0" y2="60" gradientUnits="userSpaceOnUse">
             <stop offset="0" stopColor="#d8a23b" />
             <stop offset="0.22" stopColor="#9c4850" />
             <stop offset="0.5" stopColor="#7a2632" />
@@ -623,7 +645,7 @@ export default function PullRelease({ onLaunch }: Props) {
           <path
             d={`M ${tipX.toFixed(1)} ${(-tipY).toFixed(1)} C ${(tipX + 12).toFixed(1)} ${(-tipY + 10).toFixed(1)}, ${(gripX + 10).toFixed(1)} -24, ${gripX.toFixed(1)} 0 C ${(gripX + 10).toFixed(1)} 24, ${(tipX + 12).toFixed(1)} ${(tipY - 10).toFixed(1)}, ${tipX.toFixed(1)} ${tipY.toFixed(1)}`}
             fill="none"
-            stroke="url(#bow-wood)"
+            stroke={`url(#${bowWoodId})`}
             strokeWidth="5.2"
             strokeLinecap="round"
           />
@@ -667,7 +689,7 @@ export default function PullRelease({ onLaunch }: Props) {
       {heartPhase === 'exploded' && !reduced && (
         <motion.div
           aria-hidden
-          className="pointer-events-none fixed z-40 rounded-full"
+          className="pointer-events-none absolute z-40 rounded-full"
           style={{
             left: heartPos.x - 45,
             top: heartPos.y - 45,
