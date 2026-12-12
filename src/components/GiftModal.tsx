@@ -18,17 +18,18 @@ interface Props {
   open: boolean;
   onClose: () => void;
   onClaim: () => void;
+  contained?: boolean;
 }
 
-export default function GiftModal({ open, onClose, onClaim }: Props) {
+export default function GiftModal({ open, onClose, onClaim, contained = false }: Props) {
   const { wish } = useWish();
   const t = getUi(wish.lang);
   const preset = getPreset(wish.occasion);
   const reduced = !!useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
 
-  useFocusTrap(ref, open, onClose);
-  useScrollLock(open);
+  useFocusTrap(ref, open && !contained, onClose);
+  useScrollLock(open && !contained);
 
   const claim = (e: React.MouseEvent<HTMLButtonElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -42,11 +43,11 @@ export default function GiftModal({ open, onClose, onClaim }: Props) {
 
   if (typeof document === 'undefined') return null;
 
-  return createPortal(
+  const modal = (
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-[85] grid place-items-center bg-[rgba(70,25,35,.32)] p-5 backdrop-blur-md"
+          className={`${contained ? 'absolute' : 'fixed'} inset-0 z-[85] grid place-items-center bg-[rgba(70,25,35,.32)] p-5 backdrop-blur-md`}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: 0.6, delay: 0.15 } }}
@@ -95,7 +96,8 @@ export default function GiftModal({ open, onClose, onClaim }: Props) {
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>,
-    document.body,
+    </AnimatePresence>
   );
+
+  return contained ? modal : createPortal(modal, document.body);
 }
