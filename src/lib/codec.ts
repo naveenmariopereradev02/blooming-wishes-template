@@ -5,7 +5,7 @@ import type { ThemeId } from '../config';
 import type { LangCode, OccasionId, WishConfig } from '../types/wish';
 
 const VALID_THEMES = new Set<ThemeId>(['rose', 'sunset', 'lavender', 'emerald']);
-const VALID_OCCASIONS = new Set<OccasionId>(['birthday', 'anniversary', 'mothers-day', 'graduation', 'valentines']);
+const VALID_OCCASIONS = new Set<OccasionId>(['birthday', 'anniversary', 'mothers-day', 'graduation', 'valentines', 'christmas']);
 const VALID_LANGS = new Set<LangCode>(['en', 'si', 'ta', 'hi']);
 
 const MAX_SHORT = 80;
@@ -38,6 +38,7 @@ interface WirePayload {
   ua?: unknown;
   utz?: unknown;
   vu?: unknown;
+  hm?: unknown;
 }
 
 /** Strips control characters and angle brackets to neutralize raw HTML/tag injection. */
@@ -135,6 +136,7 @@ export function migrateV1ToV2(rawObj: Record<string, unknown>, defaults: WishCon
   const unlockAt = rawUnlock && !Number.isNaN(Date.parse(rawUnlock)) ? rawUnlock : undefined;
   const unlockTz = unlockAt ? optStr(p.utz, 64) : undefined;
   const voiceUrl = isAllowedUrl(p.vu) ? p.vu : undefined;
+  const hideMemories = p.hm === 1 || p.hm === true ? true : undefined;
 
   return {
     v: 2,
@@ -158,6 +160,7 @@ export function migrateV1ToV2(rawObj: Record<string, unknown>, defaults: WishCon
     ...(unlockAt ? { unlockAt } : {}),
     ...(unlockTz ? { unlockTz } : {}),
     ...(voiceUrl ? { voiceUrl } : {}),
+    ...(hideMemories ? { hideMemories } : {}),
     previewPhotos: [],
   };
 }
@@ -193,6 +196,7 @@ export function encodeWishPayload(wish: WishConfig, defaults: WishConfig): strin
     if (wish.unlockTz) payload.utz = sanitizeText(wish.unlockTz, 64);
   }
   if (wish.voiceUrl && isAllowedUrl(wish.voiceUrl)) payload.vu = wish.voiceUrl;
+  if (wish.hideMemories) payload.hm = 1;
 
   if (Object.keys(payload).length <= 1) return '';
   return compressToEncodedURIComponent(JSON.stringify(payload));
