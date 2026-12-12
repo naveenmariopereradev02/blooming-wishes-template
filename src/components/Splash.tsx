@@ -13,9 +13,10 @@ import { useWish } from '../lib/wish';
 
 interface Props {
   onDone: () => void;
+  contained?: boolean;
 }
 
-export default function Splash({ onDone }: Props) {
+export default function Splash({ onDone, contained = false }: Props) {
   const { wish } = useWish();
   const ui = getUi(wish.lang);
   const presetText = getPresetText(wish.occasion, wish.lang);
@@ -23,9 +24,10 @@ export default function Splash({ onDone }: Props) {
   const reduced = useReducedMotion();
 
   useEffect(() => {
+    if (contained) return;
     const id = window.setTimeout(onDone, config.splashDuration);
     return () => window.clearTimeout(id);
-  }, [onDone]);
+  }, [onDone, contained]);
 
   const rise = (delay: number) => ({
     initial: { opacity: 0, y: reduced ? 0 : 24 },
@@ -46,7 +48,7 @@ export default function Splash({ onDone }: Props) {
   return (
     <motion.section
       aria-label="Happy Birthday"
-      className="bg-letterbox fixed inset-0 z-40 overflow-hidden select-none"
+      className={`bg-letterbox ${contained ? 'absolute' : 'fixed'} inset-0 z-40 overflow-hidden select-none`}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1, transition: { duration: 0.35 } }}
       exit={{ opacity: 0, transition: { duration: 0.9, ease: 'easeInOut' } }}
@@ -55,13 +57,13 @@ export default function Splash({ onDone }: Props) {
       <motion.div
         className="absolute inset-x-0 flex flex-col items-center justify-center px-5 text-center"
         style={{
-          top: 'clamp(24px, 12dvh, 140px)',
-          bottom: 'clamp(24px, 12dvh, 140px)',
+          top: contained ? '48px' : 'clamp(24px, 12dvh, 140px)',
+          bottom: contained ? '48px' : 'clamp(24px, 12dvh, 140px)',
           background: 'var(--splash-bg)',
         }}
-        initial={{ scaleY: reduced ? 1 : 0.85 }}
+        initial={{ scaleY: reduced || contained ? 1 : 0.85 }}
         animate={{ scaleY: 1 }}
-        transition={{ duration: 0.9, ease: [0.2, 0.7, 0.2, 1] }}
+        transition={{ duration: contained ? 0.2 : 0.9, ease: [0.2, 0.7, 0.2, 1] }}
       >
         {/* soft sheen */}
         <div
@@ -70,14 +72,20 @@ export default function Splash({ onDone }: Props) {
           style={{ background: 'radial-gradient(60% 50% at 70% 20%, rgba(255,255,255,.14), transparent 70%)' }}
         />
 
-        <motion.p {...rise(0.3)} className="font-body relative mb-[1.2svh] text-[clamp(0.95rem,3.4vw,1.25rem)] text-white/85 italic">
+        <motion.p {...rise(contained ? 0 : 0.3)} className="font-body relative mb-2 text-[clamp(0.9rem,3.4vw,1.15rem)] text-white/85 italic">
           {ui.splashKicker}
         </motion.p>
 
         <h1
           className="font-display relative leading-[0.94] font-bold text-white"
           style={{
-            fontSize: nonLatin ? 'clamp(2rem, min(10.5vw, 12.5dvh), 6rem)' : 'clamp(2.8rem, min(15vw, 16.5dvh), 9.2rem)',
+            fontSize: contained
+              ? nonLatin
+                ? '1.9rem'
+                : '2.9rem'
+              : nonLatin
+                ? 'clamp(2rem, min(10.5vw, 12.5dvh), 6rem)'
+                : 'clamp(2.8rem, min(15vw, 16.5dvh), 9.2rem)',
             textShadow: '0 6px 30px rgba(90, 10, 25, .25)',
             letterSpacing: '-0.01em',
           }}
