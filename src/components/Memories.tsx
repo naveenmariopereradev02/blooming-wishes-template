@@ -33,7 +33,7 @@ export default function Memories({ contained = false }: { contained?: boolean })
   const photos = usePhotos();
   const [open, setOpen] = useState<number | null>(null);
 
-  if (photos.length === 0) return null;
+  if (wish.hideMemories || photos.length === 0) return null;
 
   return (
     <section
