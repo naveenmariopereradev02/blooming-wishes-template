@@ -19,13 +19,14 @@ import TreeScene from './components/TreeScene';
 import WishCreator from './components/WishCreator';
 import { config } from './config';
 import { useScrollLock } from './lib/hooks';
+import { getUi } from './lib/i18n';
 import { useWish } from './lib/wish';
 
 type Stage = 'pull' | 'splash' | 'main';
 
 export default function App() {
-  const t = config.content;
-  const { isSharedLink } = useWish();
+  const { wish, isSharedLink } = useWish();
+  const t = getUi(wish.lang);
 
   const [stage, setStage] = useState<Stage>('pull');
   const [bloomed, setBloomed] = useState(false);

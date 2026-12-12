@@ -6,7 +6,10 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useFocusTrap, useScrollLock } from '../lib/hooks';
+import { getPresetText, getUi, LANGUAGES } from '../lib/i18n';
+import { applyPreset, OCCASION_PRESETS } from '../lib/presets';
 import { encodeWishToUrl, generateConfigTs, THEME_META, useWish } from '../lib/wish';
+import type { LangCode, OccasionId } from '../types/wish';
 import { CloseIcon } from './Icons';
 
 interface Props {
@@ -17,6 +20,9 @@ interface Props {
 
 export default function WishCreator({ open, onClose, onPreview }: Props) {
   const { wish, updateWish, setPreviewFiles, clearPreviewPhotos, resetWish } = useWish();
+  const ui = getUi(wish.lang);
+  const activeLang: LangCode = wish.lang ?? 'en';
+  const activeOccasion: OccasionId = wish.occasion ?? 'birthday';
   const reduced = !!useReducedMotion();
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -104,10 +110,10 @@ export default function WishCreator({ open, onClose, onPreview }: Props) {
             <div className="flex items-start justify-between gap-3 border-b border-black/5 bg-white/70 px-5 py-4 sm:px-7">
               <div>
                 <h2 id="creator-title" className="font-display text-wine text-lg font-bold sm:text-xl">
-                  Create Your Birthday Wish
+                  {ui.studioTitle}
                 </h2>
                 <p className="font-body text-muted text-sm italic">
-                  Customize colours, names, and your personal note — preview live or share as a link.
+                  {ui.studioSubtitle}
                 </p>
               </div>
               <button
@@ -123,6 +129,59 @@ export default function WishCreator({ open, onClose, onPreview }: Props) {
 
             {/* Scrollable Body */}
             <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-7">
+              {/* 0. Occasion Presets & Language */}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <span className={labelCls}>{ui.occasionLabel}</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {OCCASION_PRESETS.map((p) => {
+                      const active = activeOccasion === p.id;
+                      const label = getPresetText(p.id, activeLang).label;
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => updateWish(applyPreset(p.id, activeLang, true))}
+                          aria-pressed={active}
+                          className={`font-display inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-all ${
+                            active
+                              ? 'border-rose bg-[var(--color-rose)] text-white shadow-sm'
+                              : 'border-black/10 bg-white/75 text-[var(--color-ink)] hover:bg-white'
+                          }`}
+                        >
+                          <span aria-hidden>{p.emoji}</span>
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <span className={labelCls}>{ui.languageLabel}</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {LANGUAGES.map((l) => {
+                      const active = activeLang === l.code;
+                      return (
+                        <button
+                          key={l.code}
+                          type="button"
+                          onClick={() => updateWish(applyPreset(activeOccasion, l.code, false))}
+                          aria-pressed={active}
+                          className={`font-display inline-flex min-h-[44px] items-center rounded-full border px-3 text-xs font-semibold transition-all ${
+                            active
+                              ? 'border-rose bg-[var(--color-rose)] text-white shadow-sm'
+                              : 'border-black/10 bg-white/75 text-[var(--color-ink)] hover:bg-white'
+                          }`}
+                        >
+                          {l.native}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
               {/* 1. Theme selector */}
               <div>
                 <span className={labelCls}>Colour Theme</span>
