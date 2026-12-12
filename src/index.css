@@ -17,9 +17,9 @@
   --color-bark: #8e3b46;
   --color-letterbox: #2a0f17;
 
-  --font-display: 'Playfair Display', Georgia, serif;
-  --font-script: 'Great Vibes', cursive;
-  --font-body: 'Cormorant Garamond', Georgia, serif;
+  --font-display: 'Playfair Display', 'Noto Serif Sinhala', 'Noto Serif Tamil', 'Noto Serif Devanagari', Georgia, serif;
+  --font-script: 'Great Vibes', 'Noto Serif Sinhala', 'Noto Serif Tamil', 'Noto Serif Devanagari', cursive;
+  --font-body: 'Cormorant Garamond', 'Noto Serif Sinhala', 'Noto Serif Tamil', 'Noto Serif Devanagari', Georgia, serif;
 
   --radius-card: 24px;
   --shadow-glass: 0 10px 40px -12px rgb(122 31 43 / 0.18), 0 2px 8px -2px rgb(122 31 43 / 0.08);
@@ -179,6 +179,9 @@
   body.scroll-locked {
     overflow: hidden;
     touch-action: none;
+  }
+  html:is([lang='si'], [lang='ta'], [lang='hi']) body {
+    line-height: 1.7;
   }
   :focus-visible {
     outline: 3px solid var(--color-gold);
