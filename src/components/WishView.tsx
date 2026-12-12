@@ -1,0 +1,164 @@
+/**
+ * WishView – reusable 8-scene wish renderer shared by the main page and the Studio live preview.
+ */
+import { AnimatePresence, motion } from 'framer-motion';
+import { useCallback, useEffect, useState } from 'react';
+import memoryFiles from 'virtual:memories';
+import { config } from '../config';
+import { useScrollLock } from '../lib/hooks';
+import { getUi } from '../lib/i18n';
+import { useWish } from '../lib/wish';
+import Controls from './Controls';
+import GiftModal from './GiftModal';
+import Memories from './Memories';
+import MessageCard from './MessageCard';
+import Petals from './Petals';
+import PullRelease from './PullRelease';
+import Splash from './Splash';
+import TreeScene from './TreeScene';
+
+export type WishStage = 'pull' | 'splash' | 'main';
+
+interface Props {
+  preview?: boolean;
+  stage?: WishStage;
+  onStageChange?: (s: WishStage) => void;
+  onOpenCreator?: () => void;
+}
+
+export default function WishView({ preview = false, stage: controlledStage, onStageChange, onOpenCreator }: Props) {
+  const { wish, isSharedLink } = useWish();
+  const t = getUi(wish.lang);
+
+  const [internalStage, setInternalStage] = useState<WishStage>(preview ? 'main' : 'pull');
+  const stage = controlledStage ?? internalStage;
+  const setStage = useCallback(
+    (next: WishStage) => {
+      if (controlledStage === undefined) setInternalStage(next);
+      onStageChange?.(next);
+    },
+    [controlledStage, onStageChange],
+  );
+
+  const [bloomed, setBloomed] = useState(preview);
+  const [giftOpen, setGiftOpen] = useState(false);
+  const [celebrated, setCelebrated] = useState(false);
+
+  // Lock page scroll until the tree has finished blooming (full-screen mode only)
+  useScrollLock(!preview && !bloomed);
+
+  // Warm & decode memory photos during the splash so scrolling never stalls
+  useEffect(() => {
+    if (preview || stage !== 'splash') return;
+    memoryFiles.slice(0, 6).forEach((file) => {
+      const img = new Image();
+      img.src = `/memories/${encodeURIComponent(file)}`;
+      img.decode?.().catch(() => {});
+    });
+  }, [preview, stage]);
+
+  // Always start at the top when the main page appears
+  useEffect(() => {
+    if (!preview && stage === 'main') window.scrollTo(0, 0);
+  }, [preview, stage]);
+
+  const toSplash = useCallback(() => setStage('splash'), [setStage]);
+  const toMain = useCallback(() => {
+    if (stage === 'splash') setStage('main');
+  }, [stage, setStage]);
+  const onBloomed = useCallback(() => setBloomed(true), []);
+
+  const isMobile = preview || (typeof window !== 'undefined' && window.innerWidth < 640);
+
+  const content = (
+    <>
+      {!preview && (
+        <Controls
+          dark={stage === 'splash'}
+          hidden={stage === 'pull'}
+          showCreator={config.showCreatorButton && !isSharedLink && stage !== 'splash'}
+          onOpenCreator={onOpenCreator}
+        />
+      )}
+
+      {/* Scenes 1 & 2 */}
+      <AnimatePresence>
+        {stage === 'pull' && <PullRelease key="pull" onLaunch={toSplash} contained={preview} />}
+        {stage === 'splash' && <Splash key="splash" onDone={toMain} contained={preview} />}
+      </AnimatePresence>
+
+      {/* Scenes 3–7 */}
+      {stage === 'main' && (
+        <motion.main
+          key="main"
+          className={`bg-warm relative overflow-x-clip ${preview ? 'min-h-full' : 'min-h-[100svh]'}`}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: preview ? 0.2 : 0.9, delay: preview ? 0 : 0.15 }}
+        >
+          <Petals count={celebrated ? (isMobile ? 10 : 24) : isMobile ? 6 : 14} contained={preview} />
+
+          {/* Sticky title */}
+          <header
+            className={`pointer-events-none inset-x-0 top-0 z-30 flex justify-center ${
+              preview ? 'sticky pt-8 pb-2.5' : 'fixed'
+            }`}
+            style={{
+              ...(preview
+                ? {}
+                : {
+                    paddingTop: 'max(18px, calc(env(safe-area-inset-top) + 12px))',
+                    paddingBottom: 18,
+                  }),
+              background:
+                'linear-gradient(to bottom, color-mix(in srgb, var(--color-cream) 92%, transparent) 30%, transparent)',
+            }}
+          >
+            <motion.h1
+              className={`font-display text-wine font-semibold tracking-wide ${
+                preview ? 'text-sm' : 'text-[clamp(1rem,3.6vw,1.35rem)]'
+              }`}
+              initial={{ opacity: 0, y: preview ? 0 : -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: preview ? 0 : 0.4, duration: preview ? 0.2 : 0.8 }}
+            >
+              {t.treeTitle}
+            </motion.h1>
+          </header>
+
+          <TreeScene bloomed={bloomed} onBloomed={onBloomed} contained={preview} />
+          <Memories contained={preview} />
+          <MessageCard
+            onOpenGift={() => setGiftOpen(true)}
+            celebrated={celebrated}
+            isSharedLink={isSharedLink}
+            onOpenCreator={onOpenCreator}
+            contained={preview}
+          />
+        </motion.main>
+      )}
+
+      <GiftModal
+        open={giftOpen}
+        onClose={() => setGiftOpen(false)}
+        onClaim={() => {
+          setCelebrated(true);
+          setGiftOpen(false);
+        }}
+        contained={preview}
+      />
+    </>
+  );
+
+  if (!preview) return content;
+
+  return (
+    <div
+      data-theme={wish.theme === 'rose' ? undefined : wish.theme}
+      lang={wish.lang ?? 'en'}
+      className="bg-warm relative h-full w-full overflow-hidden"
+    >
+      <div className="h-full w-full overflow-y-auto overflow-x-hidden overscroll-contain">{content}</div>
+    </div>
+  );
+}
