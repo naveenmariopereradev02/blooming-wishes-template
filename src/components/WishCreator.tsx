@@ -12,6 +12,7 @@ import { applyPreset, OCCASION_PRESETS } from '../lib/presets';
 import { encodeWishToUrl, generateConfigTs, THEME_META, useWish, WishOverrideProvider } from '../lib/wish';
 import type { LangCode, OccasionId } from '../types/wish';
 import { CloseIcon, SoundIcon } from './Icons';
+import PhotoUploader from './PhotoUploader';
 import WishView, { type WishStage } from './WishView';
 
 interface Props {
@@ -20,7 +21,7 @@ interface Props {
 }
 
 export default function WishCreator({ open, onClose }: Props) {
-  const { wish, updateWish, setPreviewFiles, clearPreviewPhotos, resetWish } = useWish();
+  const { wish, updateWish, resetWish } = useWish();
   const music = useMusic();
   const debouncedWish = useDebouncedValue(wish, 150);
   const ui = getUi(wish.lang);
@@ -398,45 +399,8 @@ export default function WishCreator({ open, onClose }: Props) {
                 </div>
               </div>
 
-              {/* 5. Local Photo Preview (Optional) */}
-              <div className="rounded-2xl border border-black/8 bg-white/65 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-display text-wine text-xs font-semibold tracking-wider uppercase">
-                    Photos (Optional)
-                  </span>
-                  {wish.previewPhotos.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={clearPreviewPhotos}
-                      className="font-body text-rose-dark text-sm underline"
-                    >
-                      Clear ({wish.previewPhotos.length})
-                    </button>
-                  )}
-                </div>
-                <p className="font-body text-muted mt-1 text-sm leading-snug italic">
-                  Completely optional — leave empty or hide the gallery if you want a text-only wish. To share custom
-                  photos permanently without cloud upload, drop them in <code className="text-xs not-italic">/public/memories</code>.
-                </p>
-                <label className="font-body text-ink mt-2.5 flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(wish.hideMemories)}
-                    onChange={(e) => updateWish({ hideMemories: e.target.checked })}
-                    className="h-4 w-4 accent-[var(--color-rose)]"
-                  />
-                  <span>Skip photos (hide Memories gallery)</span>
-                </label>
-                {!wish.hideMemories && (
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={(e) => setPreviewFiles(e.target.files)}
-                    className="font-body text-ink mt-2 block w-full text-sm file:mr-3 file:min-h-[40px] file:cursor-pointer file:rounded-full file:border-0 file:bg-[var(--color-blush)] file:px-4 file:py-1.5 file:font-semibold file:text-[var(--color-wine)]"
-                  />
-                )}
-              </div>
+              {/* 5. Photos (Optional · Shareable via Cloudinary or Local Preview) */}
+              <PhotoUploader />
 
               {/* 6. Background Music (Optional · .mp3) */}
               <div className="rounded-2xl border border-black/8 bg-white/65 p-4">
