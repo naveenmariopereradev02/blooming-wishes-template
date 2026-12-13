@@ -3,6 +3,7 @@ import LZString from 'lz-string';
 const { compressToEncodedURIComponent, decompressFromEncodedURIComponent } = LZString;
 import type { ThemeId } from '../config';
 import type { LangCode, OccasionId, WishConfig } from '../types/wish';
+import { isValidTrackId } from './tracks';
 
 const VALID_THEMES = new Set<ThemeId>(['rose', 'sunset', 'lavender', 'emerald']);
 const VALID_OCCASIONS = new Set<OccasionId>(['birthday', 'anniversary', 'mothers-day', 'graduation', 'valentines', 'christmas']);
@@ -131,7 +132,7 @@ export function migrateV1ToV2(rawObj: Record<string, unknown>, defaults: WishCon
     : undefined;
 
   const id = optStr(p.id, 48);
-  const musicTrackId = optStr(p.m, 40);
+  const musicTrackId = isValidTrackId(p.m) ? p.m : undefined;
   const rawUnlock = optStr(p.ua, 40);
   const unlockAt = rawUnlock && !Number.isNaN(Date.parse(rawUnlock)) ? rawUnlock : undefined;
   const unlockTz = unlockAt ? optStr(p.utz, 64) : undefined;
@@ -190,7 +191,7 @@ export function encodeWishPayload(wish: WishConfig, defaults: WishConfig): strin
     const validPhotos = wish.photoUrls.filter(isAllowedUrl).slice(0, MAX_PHOTOS);
     if (validPhotos.length > 0) payload.p = validPhotos;
   }
-  if (wish.musicTrackId) payload.m = sanitizeText(wish.musicTrackId, 40);
+  if (isValidTrackId(wish.musicTrackId)) payload.m = wish.musicTrackId;
   if (wish.unlockAt) {
     payload.ua = sanitizeText(wish.unlockAt, 40);
     if (wish.unlockTz) payload.utz = sanitizeText(wish.unlockTz, 64);
