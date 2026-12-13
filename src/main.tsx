@@ -11,11 +11,11 @@ import './index.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <MusicProvider>
-      <WishProvider>
+    <WishProvider>
+      <MusicProvider>
         <App />
-      </WishProvider>
-    </MusicProvider>
+      </MusicProvider>
+    </WishProvider>
   </StrictMode>,
 );
 
