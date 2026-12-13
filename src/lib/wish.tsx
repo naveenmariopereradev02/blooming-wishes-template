@@ -10,6 +10,7 @@ import { config, type ThemeId } from '../config';
 import type { PreviewPhoto, WishConfig } from '../types/wish';
 import { decodeWishPayload, encodeWishPayload } from './codec';
 import { MAX_UPLOAD_PHOTOS } from './image';
+import { getTrack } from './tracks';
 
 export type WishData = WishConfig;
 export type { PreviewPhoto };
@@ -58,6 +59,9 @@ export function encodeWishToUrl(wish: WishData): string {
 export function generateConfigTs(wish: WishData): string {
   const q = (s: string) => JSON.stringify(s);
   const linesBlock = wish.messageLines.map((l) => `      ${q(l)},`).join('\n');
+  const track = getTrack(wish.musicTrackId);
+  const musicEnabled = wish.musicTrackId === 'none' ? false : track ? true : config.music.enabled;
+  const musicSrc = track?.src ?? config.music.src;
 
   return `/**
  * src/config.ts — Generated from Blooming Wishes Studio
@@ -77,8 +81,8 @@ export const config = {
   senders: ${q(wish.signature)},
 
   music: {
-    enabled: ${config.music.enabled},
-    src: ${q(config.music.src)},
+    enabled: ${musicEnabled},
+    src: ${q(musicSrc)},
     volume: ${config.music.volume},
   },
 
