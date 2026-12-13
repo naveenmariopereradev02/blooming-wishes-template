@@ -15,6 +15,12 @@ import Lightbox, { type Photo } from './Lightbox';
 export function usePhotos(): Photo[] {
   const { wish } = useWish();
   return useMemo(() => {
+    if (wish.photoUrls && wish.photoUrls.length > 0) {
+      return wish.photoUrls.map((src, i) => ({
+        src,
+        alt: `A beautiful memory with ${wish.callName}, photo ${i + 1}`,
+      }));
+    }
     if (wish.previewPhotos.length > 0) return wish.previewPhotos;
     const ordered = config.photos.order.length
       ? config.photos.order.filter((f) => files.includes(f))
@@ -23,7 +29,7 @@ export function usePhotos(): Photo[] {
       src: `/memories/${encodeURIComponent(file)}`,
       alt: config.photos.captions[file] ?? `A beautiful memory with ${wish.callName}, photo ${i + 1}`,
     }));
-  }, [wish.previewPhotos, wish.callName]);
+  }, [wish.photoUrls, wish.previewPhotos, wish.callName]);
 }
 
 export default function Memories({ contained = false }: { contained?: boolean }) {
