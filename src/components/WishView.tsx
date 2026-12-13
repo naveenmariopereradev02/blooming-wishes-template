@@ -53,12 +53,16 @@ export default function WishView({ preview = false, stage: controlledStage, onSt
   // Warm & decode memory photos during the splash so scrolling never stalls
   useEffect(() => {
     if (preview || stage !== 'splash') return;
-    memoryFiles.slice(0, 6).forEach((file) => {
+    const srcs =
+      wish.photoUrls && wish.photoUrls.length > 0
+        ? wish.photoUrls
+        : memoryFiles.slice(0, 6).map((file) => `/memories/${encodeURIComponent(file)}`);
+    srcs.forEach((src) => {
       const img = new Image();
-      img.src = `/memories/${encodeURIComponent(file)}`;
+      img.src = src;
       img.decode?.().catch(() => {});
     });
-  }, [preview, stage]);
+  }, [preview, stage, wish.photoUrls]);
 
   // Always start at the top when the main page appears
   useEffect(() => {
