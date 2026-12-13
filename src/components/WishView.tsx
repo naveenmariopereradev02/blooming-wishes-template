@@ -8,8 +8,10 @@ import { config } from '../config';
 import { useScrollLock } from '../lib/hooks';
 import { getUi } from '../lib/i18n';
 import { useMusic } from '../lib/music';
+import { isUnlockPending } from '../lib/schedule';
 import { useWish } from '../lib/wish';
 import Controls from './Controls';
+import CountdownLock from './CountdownLock';
 import GiftModal from './GiftModal';
 import { SoundIcon } from './Icons';
 import Memories from './Memories';
@@ -26,9 +28,16 @@ interface Props {
   stage?: WishStage;
   onStageChange?: (s: WishStage) => void;
   onOpenCreator?: () => void;
+  bypassLock?: boolean;
 }
 
-export default function WishView({ preview = false, stage: controlledStage, onStageChange, onOpenCreator }: Props) {
+export default function WishView({
+  preview = false,
+  stage: controlledStage,
+  onStageChange,
+  onOpenCreator,
+  bypassLock = false,
+}: Props) {
   const { wish, isSharedLink } = useWish();
   const music = useMusic();
   const t = getUi(wish.lang);
@@ -46,9 +55,16 @@ export default function WishView({ preview = false, stage: controlledStage, onSt
   const [bloomed, setBloomed] = useState(preview);
   const [giftOpen, setGiftOpen] = useState(false);
   const [celebrated, setCelebrated] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
-  // Lock page scroll until the tree has finished blooming (full-screen mode only)
-  useScrollLock(!preview && !bloomed);
+  useEffect(() => {
+    setNowMs(Date.now());
+  }, [wish.unlockAt]);
+
+  const locked = !bypassLock && isUnlockPending(wish.unlockAt, nowMs);
+
+  // Lock page scroll until the countdown finishes AND the tree has finished blooming (full-screen mode only)
+  useScrollLock(!preview && !locked && !bloomed);
 
   // Warm & decode memory photos during the splash so scrolling never stalls
   useEffect(() => {
@@ -77,7 +93,15 @@ export default function WishView({ preview = false, stage: controlledStage, onSt
 
   const isMobile = preview || (typeof window !== 'undefined' && window.innerWidth < 640);
 
-  const content = (
+  const content = locked && wish.unlockAt ? (
+    <CountdownLock
+      unlockAt={wish.unlockAt}
+      unlockTz={wish.unlockTz}
+      onUnlocked={() => setNowMs(Date.now() + 1000)}
+      contained={preview}
+      onOpenCreator={onOpenCreator}
+    />
+  ) : (
     <>
       {!preview && (
         <Controls
@@ -165,7 +189,7 @@ export default function WishView({ preview = false, stage: controlledStage, onSt
       lang={wish.lang ?? 'en'}
       className="bg-warm relative h-full w-full overflow-hidden"
     >
-      {music.available && (
+      {music.available && !locked && (
         <button
           type="button"
           onClick={music.toggleMute}
