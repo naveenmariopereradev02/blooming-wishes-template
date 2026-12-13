@@ -9,6 +9,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { config, type ThemeId } from '../config';
 import type { PreviewPhoto, WishConfig } from '../types/wish';
 import { decodeWishPayload, encodeWishPayload } from './codec';
+import { MAX_UPLOAD_PHOTOS } from './image';
 
 export type WishData = WishConfig;
 export type { PreviewPhoto };
@@ -180,6 +181,7 @@ export function WishProvider({ children }: { children: ReactNode }) {
     const urls: string[] = [];
     const next: PreviewPhoto[] = Array.from(files)
       .filter((f) => f.type.startsWith('image/'))
+      .slice(0, MAX_UPLOAD_PHOTOS)
       .map((f, i) => {
         const src = URL.createObjectURL(f);
         urls.push(src);
