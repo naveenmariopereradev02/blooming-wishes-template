@@ -4,6 +4,9 @@ export type OccasionId = 'birthday' | 'anniversary' | 'mothers-day' | 'graduatio
 
 export type LangCode = 'en' | 'si' | 'ta' | 'hi';
 
+/** Bundled background track IDs ('none' = explicitly silent). */
+export type MusicTrackId = 'none' | 'music-box' | 'warm-piano' | 'festive-bells' | 'soft-strings';
+
 export interface PreviewPhoto {
   src: string;
   alt: string;
@@ -34,7 +37,7 @@ export interface WishConfig {
   /** Allowlisted HTTPS/local image URLs persisted in share links (Phase 3). */
   photoUrls?: string[];
   /** Selected royalty-free music track ID (Phase 4). */
-  musicTrackId?: string;
+  musicTrackId?: MusicTrackId;
   /** Optional ISO datetime + IANA timezone for scheduled unlock (Phase 6). */
   unlockAt?: string;
   unlockTz?: string;
