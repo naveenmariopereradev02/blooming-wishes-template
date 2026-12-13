@@ -10,7 +10,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "assets": "node scripts/generate-assets.mjs",
-    "optimize-photos": "node scripts/optimize-photos.mjs"
+    "optimize-photos": "node scripts/optimize-photos.mjs",
+    "music": "node scripts/generate-music.mjs"
   },
   "dependencies": {
     "canvas-confetti": "^1.9.3",
