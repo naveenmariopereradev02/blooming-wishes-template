@@ -8,11 +8,13 @@ import { createPortal } from 'react-dom';
 import { useDebouncedValue, useFocusTrap, useScrollLock } from '../lib/hooks';
 import { getPresetText, getUi, LANGUAGES } from '../lib/i18n';
 import { applyPreset, OCCASION_PRESETS } from '../lib/presets';
+import { isUnlockPending } from '../lib/schedule';
 import { encodeWishToUrl, generateConfigTs, THEME_META, useWish, WishOverrideProvider } from '../lib/wish';
 import type { LangCode, OccasionId } from '../types/wish';
 import { CloseIcon } from './Icons';
 import MusicPicker from './MusicPicker';
 import PhotoUploader from './PhotoUploader';
+import SchedulePicker from './SchedulePicker';
 import WishView, { type WishStage } from './WishView';
 
 interface Props {
@@ -33,6 +35,7 @@ export default function WishCreator({ open, onClose }: Props) {
   const [copied, setCopied] = useState(false);
   const [mobileTab, setMobileTab] = useState<'form' | 'preview'>('form');
   const [previewStage, setPreviewStage] = useState<WishStage>('main');
+  const [previewAnyway, setPreviewAnyway] = useState(false);
 
   // Sync textarea when opened or reset
   useEffect(() => {
@@ -403,6 +406,9 @@ export default function WishCreator({ open, onClose }: Props) {
 
               {/* 6. Background Music Picker (4 bundled CC0 tracks + optional local MP3) */}
               <MusicPicker />
+
+              {/* 7. Scheduled Unlock (Optional countdown + timezone + bypass) */}
+              <SchedulePicker previewAnyway={previewAnyway} onTogglePreviewAnyway={setPreviewAnyway} />
               </div>
 
               {/* Live Phone-Frame Preview */}
@@ -414,31 +420,48 @@ export default function WishCreator({ open, onClose }: Props) {
                 } min-h-0 flex-1 flex-col items-center justify-start gap-3 overflow-y-auto border-black/8 bg-black/[0.03] px-4 py-4 lg:flex lg:w-[400px] lg:flex-none lg:justify-center lg:border-l xl:w-[420px]`}
               >
                 {/* Stage Switcher */}
-                <div className="flex items-center gap-1 rounded-full border border-black/10 bg-white/85 p-1 shadow-xs">
-                  {(
-                    [
-                      ['main', ui.stageWish],
-                      ['splash', ui.stageSplash],
-                      ['pull', ui.stageBow],
-                    ] as const
-                  ).map(([stageKey, label]) => {
-                    const active = previewStage === stageKey;
-                    return (
-                      <button
-                        key={stageKey}
-                        type="button"
-                        onClick={() => setPreviewStage(stageKey)}
-                        aria-pressed={active}
-                        className={`font-display min-h-[44px] rounded-full px-3.5 text-xs font-semibold transition-colors ${
-                          active
-                            ? 'bg-[var(--color-rose)] text-white shadow-xs'
-                            : 'text-[var(--color-wine-soft)] hover:bg-black/5'
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
+                  <div className="flex items-center gap-1 rounded-full border border-black/10 bg-white/85 p-1 shadow-xs">
+                    {(
+                      [
+                        ['main', ui.stageWish],
+                        ['splash', ui.stageSplash],
+                        ['pull', ui.stageBow],
+                      ] as const
+                    ).map(([stageKey, label]) => {
+                      const active = previewStage === stageKey;
+                      return (
+                        <button
+                          key={stageKey}
+                          type="button"
+                          onClick={() => setPreviewStage(stageKey)}
+                          aria-pressed={active}
+                          className={`font-display min-h-[44px] rounded-full px-3.5 text-xs font-semibold transition-colors ${
+                            active
+                              ? 'bg-[var(--color-rose)] text-white shadow-xs'
+                              : 'text-[var(--color-wine-soft)] hover:bg-black/5'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {isUnlockPending(debouncedWish.unlockAt) && (
+                    <button
+                      type="button"
+                      onClick={() => setPreviewAnyway((v) => !v)}
+                      aria-pressed={previewAnyway}
+                      className={`font-display min-h-[44px] rounded-full border px-3 text-xs font-semibold transition-colors ${
+                        previewAnyway
+                          ? 'border-rose bg-white text-[var(--color-rose)]'
+                          : 'border-black/10 bg-white/85 text-[var(--color-wine-soft)]'
+                      }`}
+                    >
+                      {previewAnyway ? 'Show countdown' : 'Preview anyway'}
+                    </button>
+                  )}
                 </div>
 
                 {/* Phone Bezel */}
@@ -449,7 +472,12 @@ export default function WishCreator({ open, onClose }: Props) {
                   />
                   <div className="relative flex-1 overflow-hidden rounded-[28px] bg-[var(--color-cream)]">
                     <WishOverrideProvider wish={debouncedWish}>
-                      <WishView preview stage={previewStage} onStageChange={setPreviewStage} />
+                      <WishView
+                        preview
+                        stage={previewStage}
+                        onStageChange={setPreviewStage}
+                        bypassLock={previewAnyway}
+                      />
                     </WishOverrideProvider>
                   </div>
                 </div>
