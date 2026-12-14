@@ -8,8 +8,9 @@ import { createPortal } from 'react-dom';
 import { useDebouncedValue, useFocusTrap, useScrollLock } from '../lib/hooks';
 import { getPresetText, getUi, LANGUAGES } from '../lib/i18n';
 import { applyPreset, OCCASION_PRESETS } from '../lib/presets';
+import { hasWishEdits, saveWishEntry } from '../lib/savedWishes';
 import { isUnlockPending } from '../lib/schedule';
-import { encodeWishToUrl, generateConfigTs, THEME_META, useWish, WishOverrideProvider } from '../lib/wish';
+import { DEFAULT_WISH, encodeWishToUrl, generateConfigTs, THEME_META, useWish, WishOverrideProvider } from '../lib/wish';
 import type { LangCode, OccasionId } from '../types/wish';
 import { CloseIcon } from './Icons';
 import MusicPicker from './MusicPicker';
@@ -20,11 +21,15 @@ import WishView, { type WishStage } from './WishView';
 interface Props {
   open: boolean;
   onClose: () => void;
+  editingId?: string | null;
+  onSaved?: (id: string) => void;
+  onResetEdit?: () => void;
 }
 
-export default function WishCreator({ open, onClose }: Props) {
+export default function WishCreator({ open, onClose, editingId, onSaved, onResetEdit }: Props) {
   const { wish, updateWish, resetWish } = useWish();
   const debouncedWish = useDebouncedValue(wish, 150);
+  const autoSaveWish = useDebouncedValue(wish, 500);
   const ui = getUi(wish.lang);
   const activeLang: LangCode = wish.lang ?? 'en';
   const activeOccasion: OccasionId = wish.occasion ?? 'birthday';
@@ -33,6 +38,8 @@ export default function WishCreator({ open, onClose }: Props) {
 
   const [linesText, setLinesText] = useState(() => wish.messageLines.join('\n'));
   const [copied, setCopied] = useState(false);
+  const [savedNotice, setSavedNotice] = useState(false);
+  const [autoSavedAt, setAutoSavedAt] = useState<number | null>(null);
   const [mobileTab, setMobileTab] = useState<'form' | 'preview'>('form');
   const [previewStage, setPreviewStage] = useState<WishStage>('main');
   const [previewAnyway, setPreviewAnyway] = useState(false);
@@ -40,7 +47,16 @@ export default function WishCreator({ open, onClose }: Props) {
   // Sync textarea when opened or reset
   useEffect(() => {
     if (open) setLinesText(wish.messageLines.join('\n'));
+    else setAutoSavedAt(null);
   }, [open, wish.messageLines]);
+
+  // Auto-save unfinished edits as a private draft every 500ms so closing the tab never loses work
+  useEffect(() => {
+    if (!open || !hasWishEdits(autoSaveWish, DEFAULT_WISH)) return;
+    const id = saveWishEntry(autoSaveWish, DEFAULT_WISH, { existingId: editingId ?? undefined, status: 'draft' });
+    if (id !== editingId) onSaved?.(id);
+    setAutoSavedAt(Date.now());
+  }, [open, autoSaveWish, editingId, onSaved]);
 
   useFocusTrap(panelRef, open, onClose);
   useScrollLock(open);
@@ -69,7 +85,18 @@ export default function WishCreator({ open, onClose }: Props) {
     });
   };
 
+  const saveToHistory = () => {
+    const id = saveWishEntry(wish, DEFAULT_WISH, { existingId: editingId ?? undefined, status: 'draft' });
+    onSaved?.(id);
+    setAutoSavedAt(Date.now());
+    setSavedNotice(true);
+    window.setTimeout(() => setSavedNotice(false), 2200);
+  };
+
   const copyShareLink = async () => {
+    const id = saveWishEntry(wish, DEFAULT_WISH, { existingId: editingId ?? undefined, status: 'shared' });
+    onSaved?.(id);
+    setAutoSavedAt(Date.now());
     const url = encodeWishToUrl(wish);
     try {
       await navigator.clipboard.writeText(url);
@@ -119,9 +146,16 @@ export default function WishCreator({ open, onClose }: Props) {
             {/* Header */}
             <div className="flex items-start justify-between gap-3 border-b border-black/5 bg-white/70 px-5 py-3.5 sm:px-7">
               <div>
-                <h2 id="creator-title" className="font-display text-wine text-lg font-bold sm:text-xl">
-                  {ui.studioTitle}
-                </h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 id="creator-title" className="font-display text-wine text-lg font-bold sm:text-xl">
+                    {ui.studioTitle}
+                  </h2>
+                  {autoSavedAt && (
+                    <span className="font-body text-muted rounded-full bg-blush/40 px-2.5 py-0.5 text-xs italic">
+                      ✓ Draft auto-saved
+                    </span>
+                  )}
+                </div>
                 <p className="font-body text-muted text-sm italic">
                   {ui.studioSubtitle}
                 </p>
@@ -492,7 +526,14 @@ export default function WishCreator({ open, onClose }: Props) {
                   onClick={copyShareLink}
                   className="btn-rose !min-h-[44px] px-5 py-2 text-xs sm:text-sm"
                 >
-                  {copied ? '✓ Link Copied!' : 'Copy Share Link'}
+                  {copied ? '✓ Saved & Copied!' : 'Copy Share Link'}
+                </button>
+                <button
+                  type="button"
+                  onClick={saveToHistory}
+                  className="font-display text-wine border-wine/20 hover:bg-blush/40 min-h-[44px] rounded-full border bg-white px-4 text-xs font-semibold transition-colors sm:text-sm"
+                >
+                  {savedNotice ? '✓ Draft Saved!' : 'Save Draft'}
                 </button>
                 <button
                   type="button"
@@ -505,7 +546,11 @@ export default function WishCreator({ open, onClose }: Props) {
 
               <button
                 type="button"
-                onClick={resetWish}
+                onClick={() => {
+                  resetWish();
+                  onResetEdit?.();
+                  setAutoSavedAt(null);
+                }}
                 className="font-body text-muted hover:text-wine min-h-[44px] px-2.5 text-sm italic"
               >
                 Reset
