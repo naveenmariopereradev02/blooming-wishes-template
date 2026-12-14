@@ -451,10 +451,10 @@ export default function WishCreator({ open, onClose, editingId, onSaved, onReset
                 aria-label={ui.livePreviewLabel}
                 className={`${
                   mobileTab === 'preview' ? 'flex' : 'hidden'
-                } min-h-0 flex-1 flex-col items-center justify-start gap-3 overflow-y-auto border-black/8 bg-black/[0.03] px-4 py-4 lg:flex lg:w-[400px] lg:flex-none lg:justify-center lg:border-l xl:w-[420px]`}
+                } min-h-0 flex-1 flex-col items-center justify-start gap-2.5 overflow-hidden border-black/8 bg-black/[0.03] px-4 py-3 lg:flex lg:w-[400px] lg:flex-none lg:border-l xl:w-[420px]`}
               >
                 {/* Stage Switcher */}
-                <div className="flex flex-wrap items-center justify-center gap-1.5">
+                <div className="flex shrink-0 flex-wrap items-center justify-center gap-1.5">
                   <div className="flex items-center gap-1 rounded-full border border-black/10 bg-white/85 p-1 shadow-xs">
                     {(
                       [
@@ -499,7 +499,7 @@ export default function WishCreator({ open, onClose, editingId, onSaved, onReset
                 </div>
 
                 {/* Phone Bezel */}
-                <div className="relative flex min-h-[420px] w-[min(100%,340px)] flex-1 max-h-[620px] flex-col overflow-hidden rounded-[36px] border-[8px] border-[#21181c] bg-[#21181c] shadow-[0_24px_60px_-20px_rgba(33,24,28,0.45)] lg:h-[min(640px,74svh)] lg:flex-none">
+                <div className="relative flex min-h-0 w-[min(100%,340px)] flex-1 max-h-[640px] flex-col overflow-hidden rounded-[36px] border-[8px] border-[#21181c] bg-[#21181c] shadow-[0_24px_60px_-20px_rgba(33,24,28,0.45)]">
                   <div
                     aria-hidden
                     className="pointer-events-none absolute top-2 left-1/2 z-50 h-4 w-24 -translate-x-1/2 rounded-full bg-[#21181c]"
