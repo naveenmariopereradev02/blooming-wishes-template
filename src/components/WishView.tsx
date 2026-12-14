@@ -28,6 +28,8 @@ interface Props {
   stage?: WishStage;
   onStageChange?: (s: WishStage) => void;
   onOpenCreator?: () => void;
+  onOpenSaved?: () => void;
+  savedCount?: number;
   bypassLock?: boolean;
 }
 
@@ -36,6 +38,8 @@ export default function WishView({
   stage: controlledStage,
   onStageChange,
   onOpenCreator,
+  onOpenSaved,
+  savedCount,
   bypassLock = false,
 }: Props) {
   const { wish, isSharedLink } = useWish();
@@ -109,6 +113,8 @@ export default function WishView({
           hidden={stage === 'pull'}
           showCreator={config.showCreatorButton && !isSharedLink && stage !== 'splash'}
           onOpenCreator={onOpenCreator}
+          onOpenSaved={onOpenSaved}
+          savedCount={savedCount}
         />
       )}
 
