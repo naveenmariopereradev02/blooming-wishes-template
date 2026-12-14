@@ -55,7 +55,7 @@ export const config = {
   content: {
     pullTitle: 'a little something, for you',
     pullHint: 'Pull & Release',
-    pullTapHint: 'drag the bow to aim at the heart — or tap to shoot',
+    pullTapHint: 'drag the bow to aim & open your surprise — or tap to shoot',
 
     splashKicker: 'make a wish...',
     splashTitleTop: 'Happy',

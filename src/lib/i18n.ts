@@ -73,7 +73,7 @@ const PACKS: Record<LangCode, LangPack> = {
     ui: {
       pullTitle: 'a little something, for you',
       pullHint: 'Pull & Release',
-      pullTapHint: 'drag the bow to aim at the heart — or tap to shoot',
+      pullTapHint: 'drag the bow to aim & open your surprise — or tap to shoot',
       splashKicker: 'make a wish...',
       treeTitle: 'Blooming Wishes',
       treeKicker: 'and... make it count',
@@ -227,7 +227,8 @@ const PACKS: Record<LangCode, LangPack> = {
     ui: {
       pullTitle: 'ඔබට, ආදරණීය තෑග්ගක්',
       pullHint: 'අදින්න සහ අතහරින්න',
-      pullTapHint: 'දුන්න ඇද හදවතට ඉලක්ක කරන්න — හෝ ස්පර්ශ කරන්න',
+      // REVIEW: native speaker
+      pullTapHint: 'දුන්න ඇද ඉලක්කයට විදින්න — හෝ ස්පර්ශ කරන්න',
       splashKicker: 'ප්‍රාර්ථනාවක් කරන්න...',
       treeTitle: 'පිපෙන පැතුම්',
       treeKicker: 'මේ මොහොත වටිනා කරගන්න',
@@ -375,7 +376,8 @@ const PACKS: Record<LangCode, LangPack> = {
     ui: {
       pullTitle: 'உங்களுக்காக ஒரு சிறிய அன்பளிப்பு',
       pullHint: 'இழுத்து விடவும்',
-      pullTapHint: 'வில்லை இழுத்து இதயத்தை நோக்கி எய்யவும் — அல்லது தட்டவும்',
+      // REVIEW: native speaker
+      pullTapHint: 'வில்லை இழுத்து இலக்கை நோக்கி எய்யவும் — அல்லது தட்டவும்',
       splashKicker: 'ஒரு ஆசை கேளுங்கள்...',
       treeTitle: 'மலரும் வாழ்த்துக்கள்',
       treeKicker: 'இந்த தருணம் இனிதாக...',
@@ -522,7 +524,8 @@ const PACKS: Record<LangCode, LangPack> = {
     ui: {
       pullTitle: 'आपके लिए एक छोटा सा तोहफ़ा',
       pullHint: 'खींचें और छोड़ें',
-      pullTapHint: 'धनुष खींचकर दिल पर निशाना लगाएँ — या टैप करें',
+      // REVIEW: native speaker
+      pullTapHint: 'धनुष खींचकर निशाने पर तीर चलाएँ — या टैप करें',
       splashKicker: 'एक दुआ माँगें...',
       treeTitle: 'खिलती शुभकामनाएँ',
       treeKicker: 'इस पल को ख़ास बनाएँ',

@@ -5,7 +5,7 @@ export type OccasionId = 'birthday' | 'anniversary' | 'mothers-day' | 'graduatio
 export type LangCode = 'en' | 'si' | 'ta' | 'hi';
 
 /** Bundled background track IDs ('none' = explicitly silent). */
-export type MusicTrackId = 'none' | 'music-box' | 'warm-piano' | 'festive-bells' | 'soft-strings';
+export type MusicTrackId = 'none' | 'music-box' | 'warm-piano' | 'jingle-bells' | 'golden-harp';
 
 export interface PreviewPhoto {
   src: string;

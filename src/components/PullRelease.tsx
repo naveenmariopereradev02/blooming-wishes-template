@@ -448,7 +448,7 @@ export default function PullRelease({ onLaunch, contained = false }: Props) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.45 } }}
-      aria-label="Opening bow and heart scene"
+      aria-label="Opening bow and target scene"
     >
       {/* Top kicker */}
       <motion.p
@@ -583,7 +583,7 @@ export default function PullRelease({ onLaunch, contained = false }: Props) {
               autoShootHeart();
             }
           }}
-          aria-label="Cupid's bow aimed at the heart. Drag back and release to shoot, or press Enter."
+          aria-label="Bow aimed at the target. Drag back and release to shoot, or press Enter."
           className="absolute z-35 h-36 w-36 cursor-grab rounded-full bg-transparent active:cursor-grabbing"
           style={{ left: bowPos.x - 72, top: bowPos.y - 72 }}
         />

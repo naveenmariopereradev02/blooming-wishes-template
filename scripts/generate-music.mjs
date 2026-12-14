@@ -68,30 +68,22 @@ const TIMBRES = {
         0.5 * Math.sin(2 * Math.PI * f * 2.76 * t) * Math.exp(-t * 5) +
         0.25 * Math.sin(2 * Math.PI * f * 5.4 * t) * Math.exp(-t * 8)),
   },
-  pad: {
-    len: 0, // uses note duration + release
-    fn: (t, f, dur) => {
-      const attack = Math.min(1, t / 0.7);
-      const release = t > dur ? Math.max(0, 1 - (t - dur) / 1.1) : 1;
-      const vib = 1 + 0.003 * Math.sin(2 * Math.PI * 5 * t);
-      return (
-        attack *
-        release *
-        (Math.sin(2 * Math.PI * f * vib * t) +
-          0.45 * Math.sin(2 * Math.PI * f * 2.002 * t) +
-          0.2 * Math.sin(2 * Math.PI * f * 3.003 * t) +
-          0.3 * Math.sin(2 * Math.PI * f * 0.998 * t))
-      );
-    },
+  harp: {
+    len: 3.4,
+    fn: (t, f) =>
+      Math.min(1, t / 0.008) *
+      (Math.sin(2 * Math.PI * f * t) * Math.exp(-t * 1.45) +
+        0.42 * Math.sin(2 * Math.PI * f * 2 * t) * Math.exp(-t * 2.6) +
+        0.16 * Math.sin(2 * Math.PI * f * 3 * t) * Math.exp(-t * 4.2) +
+        0.06 * Math.sin(2 * Math.PI * f * 4 * t) * Math.exp(-t * 6.5)),
   },
-  lead: {
-    len: 0,
-    fn: (t, f, dur) => {
-      const attack = Math.min(1, t / 0.12);
-      const release = t > dur ? Math.max(0, 1 - (t - dur) / 0.6) : 1;
-      const vib = 1 + 0.004 * Math.sin(2 * Math.PI * 5.5 * t) * Math.min(1, t / 0.4);
-      return attack * release * (Math.sin(2 * Math.PI * f * vib * t) + 0.25 * Math.sin(2 * Math.PI * f * 2 * vib * t));
-    },
+  guitar: {
+    len: 2.8,
+    fn: (t, f) =>
+      Math.min(1, t / 0.01) *
+      (Math.sin(2 * Math.PI * f * t) * Math.exp(-t * 1.8) +
+        0.55 * Math.sin(2 * Math.PI * f * 2 * t) * Math.exp(-t * 2.8) +
+        0.22 * Math.sin(2 * Math.PI * f * 3 * t) * Math.exp(-t * 4.5)),
   },
 };
 
@@ -220,65 +212,108 @@ function warmPiano() {
   return tr.finish();
 }
 
-// ── 3. Festive Bells (4/4, 112 BPM, G major) ─────────────────────────────
-function festiveBells() {
-  const beat = 60 / 112;
+// ── 3. Jingle Bells (4/4, 128 BPM, G major — 1857 Public Domain melody) ──
+function jingleBells() {
+  const beat = 60 / 128; // 0.46875s → 16 bars = 30.0s seamless loop
   const bar = beat * 4;
   const prog = [
-    ['G2', ''], ['E3', 'm'], ['C3', ''], ['D3', ''], ['G2', ''], ['E3', 'm'], ['A2', 'm'], ['D3', ''],
-    ['G2', ''], ['E3', 'm'], ['C3', ''], ['D3', ''], ['C3', ''], ['D3', ''], ['G2', ''], ['G2', ''],
+    ['G2', ''], ['G2', ''], ['G2', ''], ['G2', ''],
+    ['C3', ''], ['G2', ''], ['A2', ''], ['D3', ''],
+    ['G2', ''], ['G2', ''], ['G2', ''], ['G2', ''],
+    ['C3', ''], ['G2', ''], ['D3', ''], ['G2', ''],
   ];
-  const melody = [
-    ['D5', 'B4', 'G4', 'B4'], ['E5', 'G5', 'E5', 'B4'], ['C5', 'E5', 'G5', 'E5'], ['F#5', 'E5', 'D5', 'A4'],
-    ['B4', 'D5', 'G5', 'D5'], ['E5', 'B4', 'G5', 'F#5'], ['E5', 'C5', 'A4', 'C5'], ['D5', 'F#5', 'A5', 'F#5'],
-    ['G5', 'D5', 'B4', 'D5'], ['G5', 'E5', 'B4', 'E5'], ['E5', 'G5', 'C6', 'G5'], ['A5', 'F#5', 'D5', 'F#5'],
-    ['E5', 'D5', 'C5', 'E5'], ['F#5', 'E5', 'D5', 'F#5'], ['G5', 'D5', 'B4', 'D5'], ['G4', null, 'D5', null],
+  // [note, durationInBeats]
+  const bar1to4 = [
+    [['B5', 1], ['B5', 1], ['B5', 2]],
+    [['B5', 1], ['B5', 1], ['B5', 2]],
+    [['B5', 1], ['D6', 1], ['G5', 1.5], ['A5', 0.5]],
+    [['B5', 4]],
   ];
+  const bar5to8 = [
+    [['C6', 1], ['C6', 1], ['C6', 1.5], ['C6', 0.5]],
+    [['C6', 1], ['B5', 1], ['B5', 1], ['B5', 0.5], ['B5', 0.5]],
+    [['B5', 1], ['A5', 1], ['A5', 1], ['B5', 1]],
+    [['A5', 2], ['D6', 2]],
+  ];
+  const bar13to16 = [
+    [['C6', 1], ['C6', 1], ['C6', 1.5], ['C6', 0.5]],
+    [['C6', 1], ['B5', 1], ['B5', 1], ['B5', 0.5], ['B5', 0.5]],
+    [['D6', 1], ['D6', 1], ['C6', 1], ['A5', 1]],
+    [['G5', 4]],
+  ];
+  const melody = [...bar1to4, ...bar5to8, ...bar1to4, ...bar13to16];
   const rand = rng(2512);
   const tr = new Track(bar * prog.length);
   prog.forEach(([root, q], b) => {
     const [r, t3, f5] = chord(root, q);
     const t0 = b * bar;
-    tr.note(t0, beat, r, 'bell', 0.5);
-    tr.note(t0 + beat * 2, beat, f5, 'bell', 0.4);
+    // Warm piano oom-pah bass & chord accompaniment
+    tr.note(t0, beat, r, 'piano', 0.5);
+    tr.note(t0 + beat * 2, beat, f5, 'piano', 0.42);
     [1, 3].forEach((k) => {
-      tr.note(t0 + beat * k, beat, t3 + 12, 'bell', 0.22);
-      tr.note(t0 + beat * k, beat, f5 + 12, 'bell', 0.2);
+      tr.note(t0 + beat * k, beat, t3 + 12, 'piano', 0.25);
+      tr.note(t0 + beat * k, beat, f5 + 12, 'piano', 0.22);
     });
-    for (let e = 0; e < 8; e++) tr.jingle(t0 + e * (beat / 2), e % 2 === 1 ? 0.55 : 0.3, rand);
-    melody[b].forEach((n, i) => n && tr.note(t0 + i * beat, beat, N(n), 'bell', 0.7));
+    // Crisp sleigh-bell shimmer on every eighth-note
+    for (let e = 0; e < 8; e++) tr.jingle(t0 + e * (beat / 2), e % 2 === 0 ? 0.48 : 0.26, rand);
+    // Crisp bell + celesta Jingle Bells melody
+    let pos = 0;
+    melody[b].forEach(([n, beats]) => {
+      const m = N(n);
+      const t = t0 + pos * beat;
+      tr.note(t, beats * beat, m, 'bell', 0.68);
+      tr.note(t, beats * beat, m - 12, 'musicBox', 0.35);
+      pos += beats;
+    });
   });
-  tr.echo([[0.16, 0.18], [0.32, 0.08]]);
+  tr.echo([[0.15, 0.16], [0.3, 0.07]]);
   return tr.finish();
 }
 
-// ── 4. Soft Romance (4/4, 66 BPM, D major) ───────────────────────────────
-function softStrings() {
-  const beat = 60 / 66;
-  const bar = beat * 4;
-  const prog = [['D3', ''], ['B2', 'm'], ['G2', ''], ['A2', ''], ['D3', ''], ['F#2', 'm'], ['G2', ''], ['A2', '']];
-  const melody = [
-    [['F#5', 2], ['A5', 2]],
-    [['B5', 2], ['F#5', 2]],
-    [['G5', 2], ['D5', 2]],
-    [['E5', 2], ['A5', 2]],
-    [['F#5', 2], ['D6', 2]],
-    [['C#6', 2], ['A5', 2]],
-    [['B5', 2], ['G5', 2]],
-    [['A5', 4]],
+// ── 4. Golden Harp (6/8, 100 eighth-notes/min, G major serenade) ─────────
+function goldenHarp() {
+  const step = 60 / 100; // one eighth-note beat (~0.6s? 60/180 = 0.333s → 16 bars = ~32s)
+  const eighth = 60 / 180;
+  const bar = eighth * 6;
+  const prog = [
+    ['G2', ''], ['E2', 'm'], ['C3', ''], ['D3', ''],
+    ['B2', 'm'], ['E2', 'm'], ['A2', 'm'], ['D3', ''],
+    ['G2', ''], ['E2', 'm'], ['C3', ''], ['D3', ''],
+    ['C3', ''], ['D3', ''], ['G2', ''], ['G2', ''],
   ];
+  // [note, eighth-note offset in bar]
+  const melody = [
+    [['B4', 0], ['D5', 2], ['G5', 3]],
+    [['E5', 0], ['B4', 3]],
+    [['C5', 0], ['E5', 2], ['G5', 3]],
+    [['F#5', 0], ['D5', 3], ['A4', 5]],
+    [['D5', 0], ['F#5', 2], ['B5', 3]],
+    [['G5', 0], ['E5', 3]],
+    [['E5', 0], ['C5', 2], ['A4', 3]],
+    [['D5', 0], ['F#5', 3]],
+    [['G5', 0], ['F#5', 2], ['D5', 3]],
+    [['E5', 0], ['B4', 3]],
+    [['C5', 0], ['E5', 2], ['A5', 3]],
+    [['F#5', 0], ['D5', 3]],
+    [['E5', 0], ['G5', 2], ['C6', 3]],
+    [['B5', 0], ['A5', 3], ['F#5', 5]],
+    [['G5', 0], ['D5', 3]],
+    [['B4', 0], ['D5', 3]],
+  ];
+  void step;
   const tr = new Track(bar * prog.length);
   prog.forEach(([root, q], b) => {
     const [r, t3, f5] = chord(root, q);
     const t0 = b * bar;
-    [r, f5, t3 + 12, r + 12].forEach((m) => tr.note(t0, bar, m, 'pad', 0.22));
-    let pos = 0;
-    melody[b].forEach(([n, beats]) => {
-      tr.note(t0 + pos * beat, beats * beat * 0.92, N(n), 'lead', 0.5);
-      pos += beats;
+    const arp = [r, f5, r + 12, t3 + 12, f5 + 12, t3 + 12];
+    tr.note(t0, bar * 0.9, r, 'guitar', 0.45);
+    tr.note(t0 + eighth * 3, bar * 0.5, f5, 'guitar', 0.3);
+    arp.forEach((m, i) => tr.note(t0 + i * eighth, eighth * 2, m + 12, 'harp', i === 0 ? 0.36 : 0.25));
+    melody[b].forEach(([n, off]) => {
+      tr.note(t0 + off * eighth, eighth * 3.5, N(n), 'harp', 0.72);
     });
   });
-  tr.echo([[0.29, 0.22], [0.58, 0.12], [0.87, 0.06]]);
+  tr.echo([[0.22, 0.22], [0.44, 0.12], [0.66, 0.05]]);
   return tr.finish();
 }
 
@@ -305,8 +340,8 @@ function toWav(samples) {
 const TRACKS = {
   'music-box': musicBox,
   'warm-piano': warmPiano,
-  'festive-bells': festiveBells,
-  'soft-strings': softStrings,
+  'jingle-bells': jingleBells,
+  'golden-harp': goldenHarp,
 };
 
 mkdirSync(OUT_DIR, { recursive: true });

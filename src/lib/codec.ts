@@ -133,7 +133,13 @@ export function migrateV1ToV2(rawObj: Record<string, unknown>, defaults: WishCon
     : undefined;
 
   const id = optStr(p.id, 48);
-  const musicTrackId = isValidTrackId(p.m) ? p.m : undefined;
+  const rawTrack =
+    p.m === 'soft-strings'
+      ? 'golden-harp'
+      : p.m === 'festive-bells'
+        ? 'jingle-bells'
+        : p.m;
+  const musicTrackId = isValidTrackId(rawTrack) ? rawTrack : undefined;
   const rawUnlock = optStr(p.ua, 40);
   const unlockAt = rawUnlock && !Number.isNaN(Date.parse(rawUnlock)) ? rawUnlock : undefined;
   const rawTz = optStr(p.utz, 64);

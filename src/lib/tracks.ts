@@ -15,8 +15,8 @@ export interface MusicTrack {
 export const MUSIC_TRACKS: MusicTrack[] = [
   { id: 'music-box', label: 'Music Box Lullaby', mood: 'sweet · playful', emoji: '🎠', src: '/music/music-box.m4a' },
   { id: 'warm-piano', label: 'Warm Piano', mood: 'tender · heartfelt', emoji: '🎹', src: '/music/warm-piano.m4a' },
-  { id: 'festive-bells', label: 'Festive Bells', mood: 'joyful · upbeat', emoji: '🔔', src: '/music/festive-bells.m4a' },
-  { id: 'soft-strings', label: 'Soft Romance', mood: 'romantic · calm', emoji: '🎻', src: '/music/soft-strings.m4a' },
+  { id: 'jingle-bells', label: 'Jingle Bells', mood: 'festive · holiday', emoji: '🔔', src: '/music/jingle-bells.m4a' },
+  { id: 'golden-harp', label: 'Golden Harp', mood: 'dreamy · romantic', emoji: '✨', src: '/music/golden-harp.m4a' },
 ];
 
 const VALID_IDS = new Set<string>(['none', ...MUSIC_TRACKS.map((t) => t.id)]);

@@ -8,8 +8,8 @@ no samples, loops or third-party recordings are used.
 | --- | --- | --- | --- | --- | --- |
 | `music-box` | `music-box.m4a` | Music Box Lullaby | Celesta-style music box, 3/4, 84 BPM, C major | 34 s | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `warm-piano` | `warm-piano.m4a` | Warm Piano | Soft piano arpeggios, 4/4, 72 BPM, F major | 27 s | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| `festive-bells` | `festive-bells.m4a` | Festive Bells | Bells & sleigh-bell shimmer, 4/4, 112 BPM, G major | 34 s | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| `soft-strings` | `soft-strings.m4a` | Soft Romance | Warm string pad & gentle lead, 4/4, 66 BPM, D major | 29 s | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `jingle-bells` | `jingle-bells.m4a` | Jingle Bells | Traditional 1857 Public Domain melody arranged with bells & sleigh-bell shimmer, 4/4, 128 BPM, G major | 30 s | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `golden-harp` | `golden-harp.m4a` | Golden Harp | Concert harp & nylon acoustic serenade, 6/8, G major | 32 s | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
 **Composer / author:** Naveen Mario Perera (Blooming Wishes), dedicated to the public domain under CC0 1.0.
 You may use, modify and redistribute these files for any purpose, including commercially, without attribution.
