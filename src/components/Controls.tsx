@@ -14,9 +14,11 @@ interface Props {
   hidden?: boolean;
   showCreator?: boolean;
   onOpenCreator?: () => void;
+  onOpenSaved?: () => void;
+  savedCount?: number;
 }
 
-export default function Controls({ dark, hidden, showCreator, onOpenCreator }: Props) {
+export default function Controls({ dark, hidden, showCreator, onOpenCreator, onOpenSaved, savedCount = 0 }: Props) {
   const music = useMusic();
   const { wish } = useWish();
   const ui = getUi(wish.lang);
@@ -27,15 +29,35 @@ export default function Controls({ dark, hidden, showCreator, onOpenCreator }: P
   return (
     <>
       {showCreator && onOpenCreator && (
-        <button
-          type="button"
-          onClick={onOpenCreator}
-          className={`font-display fixed z-[55] inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold shadow-sm backdrop-blur-md transition-colors sm:text-sm ${tone}`}
+        <div
+          className="fixed z-[55] flex flex-col items-start gap-2"
           style={{ top: 'max(12px, env(safe-area-inset-top))', left: 'max(12px, env(safe-area-inset-left))' }}
         >
-          <span aria-hidden>✨</span>
-          {ui.createBtn}
-        </button>
+          <button
+            type="button"
+            onClick={onOpenCreator}
+            className={`font-display inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold shadow-sm backdrop-blur-md transition-colors sm:text-sm ${tone}`}
+          >
+            <span aria-hidden>✨</span>
+            {ui.createBtn}
+          </button>
+
+          {onOpenSaved && (
+            <button
+              type="button"
+              onClick={onOpenSaved}
+              className={`font-display inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold shadow-sm backdrop-blur-md transition-colors sm:text-sm ${tone}`}
+            >
+              <span aria-hidden>💌</span>
+              <span>My Created</span>
+              {savedCount > 0 && (
+                <span className="ml-0.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--color-rose)] px-1.5 text-[11px] font-bold text-white">
+                  {savedCount}
+                </span>
+              )}
+            </button>
+          )}
+        </div>
       )}
 
       {music.available && !hidden && (
