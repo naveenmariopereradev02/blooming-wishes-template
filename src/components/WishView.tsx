@@ -142,7 +142,7 @@ export default function WishView({
           <header
             className={`pointer-events-none inset-x-0 top-0 z-30 flex justify-center ${
               preview
-                ? 'sticky pt-8 pb-2.5'
+                ? 'sticky pt-3.5 pb-2 lg:pt-8 lg:pb-2.5'
                 : `fixed pb-[18px] ${
                     showCreatorBar
                       ? 'pt-[max(66px,calc(env(safe-area-inset-top)+60px))] sm:pt-[max(18px,calc(env(safe-area-inset-top)+12px))]'
@@ -204,7 +204,7 @@ export default function WishView({
           onClick={music.toggleMute}
           aria-label={!music.playing || music.muted ? 'Unmute music' : 'Mute music'}
           aria-pressed={music.playing && !music.muted}
-          className={`icon-btn absolute top-7 right-2.5 z-50 !min-h-[40px] !min-w-[40px] border backdrop-blur-md transition-colors ${
+          className={`icon-btn absolute top-2.5 right-2.5 z-50 !min-h-[40px] !min-w-[40px] border backdrop-blur-md transition-colors lg:top-7 ${
             stage === 'splash'
               ? 'border-white/25 bg-white/15 text-white hover:bg-white/25'
               : 'border-white/80 bg-white/75 text-wine hover:bg-white/95'

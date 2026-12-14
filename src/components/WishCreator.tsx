@@ -138,13 +138,13 @@ export default function WishCreator({ open, onClose, editingId, onSaved, onReset
             role="dialog"
             aria-modal="true"
             aria-labelledby="creator-title"
-            className="bg-cream shadow-card flex h-[94svh] max-h-[94svh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[26px] border border-white/80 sm:rounded-[26px] lg:max-w-6xl"
+            className="bg-cream shadow-card flex h-[100dvh] max-h-[100dvh] w-full max-w-2xl flex-col overflow-hidden rounded-none border border-white/80 sm:h-[94svh] sm:max-h-[94svh] sm:rounded-[26px] lg:max-w-6xl"
             initial={{ opacity: 0, y: reduced ? 0 : 28 }}
             animate={{ opacity: 1, y: 0, transition: { duration: 0.28, ease: 'easeOut' } }}
             exit={{ opacity: 0, y: reduced ? 0 : 20, transition: { duration: 0.2 } }}
           >
             {/* Header */}
-            <div className="flex items-start justify-between gap-3 border-b border-black/5 bg-white/70 px-5 py-3.5 sm:px-7">
+            <div className="flex items-start justify-between gap-3 border-b border-black/5 bg-white/70 px-4 py-2.5 sm:px-7 sm:py-3.5">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 id="creator-title" className="font-display text-wine text-lg font-bold sm:text-xl">
@@ -156,7 +156,7 @@ export default function WishCreator({ open, onClose, editingId, onSaved, onReset
                     </span>
                   )}
                 </div>
-                <p className="font-body text-muted text-sm italic">
+                <p className={`font-body text-muted text-sm italic ${mobileTab === 'preview' ? 'hidden sm:block' : 'block'}`}>
                   {ui.studioSubtitle}
                 </p>
               </div>
@@ -451,10 +451,10 @@ export default function WishCreator({ open, onClose, editingId, onSaved, onReset
                 aria-label={ui.livePreviewLabel}
                 className={`${
                   mobileTab === 'preview' ? 'flex' : 'hidden'
-                } min-h-0 flex-1 flex-col items-center justify-start gap-2.5 overflow-hidden border-black/8 bg-black/[0.03] px-4 py-3 lg:flex lg:w-[400px] lg:flex-none lg:border-l xl:w-[420px]`}
+                } min-h-0 flex-1 flex-col items-center justify-start gap-0 overflow-hidden border-black/8 bg-black/[0.03] p-0 lg:flex lg:w-[400px] lg:flex-none lg:gap-2.5 lg:border-l lg:px-4 lg:py-3 xl:w-[420px]`}
               >
                 {/* Stage Switcher */}
-                <div className="flex shrink-0 flex-wrap items-center justify-center gap-1.5">
+                <div className="flex w-full shrink-0 flex-wrap items-center justify-center gap-1.5 border-b border-black/8 bg-white/80 px-2 py-1.5 lg:w-auto lg:border-0 lg:bg-transparent lg:p-0">
                   <div className="flex items-center gap-1 rounded-full border border-black/10 bg-white/85 p-1 shadow-xs">
                     {(
                       [
@@ -470,7 +470,7 @@ export default function WishCreator({ open, onClose, editingId, onSaved, onReset
                           type="button"
                           onClick={() => setPreviewStage(stageKey)}
                           aria-pressed={active}
-                          className={`font-display min-h-[44px] rounded-full px-3.5 text-xs font-semibold transition-colors ${
+                          className={`font-display min-h-[38px] rounded-full px-3 text-xs font-semibold transition-colors lg:min-h-[44px] lg:px-3.5 ${
                             active
                               ? 'bg-[var(--color-rose)] text-white shadow-xs'
                               : 'text-[var(--color-wine-soft)] hover:bg-black/5'
@@ -487,7 +487,7 @@ export default function WishCreator({ open, onClose, editingId, onSaved, onReset
                       type="button"
                       onClick={() => setPreviewAnyway((v) => !v)}
                       aria-pressed={previewAnyway}
-                      className={`font-display min-h-[44px] rounded-full border px-3 text-xs font-semibold transition-colors ${
+                      className={`font-display min-h-[38px] rounded-full border px-3 text-xs font-semibold transition-colors lg:min-h-[44px] ${
                         previewAnyway
                           ? 'border-rose bg-white text-[var(--color-rose)]'
                           : 'border-black/10 bg-white/85 text-[var(--color-wine-soft)]'
@@ -498,13 +498,13 @@ export default function WishCreator({ open, onClose, editingId, onSaved, onReset
                   )}
                 </div>
 
-                {/* Phone Bezel */}
-                <div className="relative flex min-h-0 w-[min(100%,340px)] flex-1 max-h-[640px] flex-col overflow-hidden rounded-[36px] border-[8px] border-[#21181c] bg-[#21181c] shadow-[0_24px_60px_-20px_rgba(33,24,28,0.45)]">
+                {/* Edge-to-edge full mobile preview on <lg, phone bezel on lg+ */}
+                <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-[var(--color-cream)] lg:max-h-[640px] lg:w-[340px] lg:rounded-[36px] lg:border-[8px] lg:border-[#21181c] lg:bg-[#21181c] lg:shadow-[0_24px_60px_-20px_rgba(33,24,28,0.45)]">
                   <div
                     aria-hidden
-                    className="pointer-events-none absolute top-2 left-1/2 z-50 h-4 w-24 -translate-x-1/2 rounded-full bg-[#21181c]"
+                    className="pointer-events-none absolute top-2 left-1/2 z-50 hidden h-4 w-24 -translate-x-1/2 rounded-full bg-[#21181c] lg:block"
                   />
-                  <div className="relative flex-1 overflow-hidden rounded-[28px] bg-[var(--color-cream)]">
+                  <div className="relative flex-1 overflow-hidden bg-[var(--color-cream)] lg:rounded-[28px]">
                     <WishOverrideProvider wish={debouncedWish}>
                       <WishView
                         preview
@@ -518,27 +518,31 @@ export default function WishCreator({ open, onClose, editingId, onSaved, onReset
               </aside>
             </div>
 
-            {/* Footer Actions */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-black/5 bg-white/80 px-5 py-3.5 sm:px-7">
-              <div className="flex flex-wrap items-center gap-2">
+            {/* Footer Actions (hidden on mobile Live Preview tab so preview fills the screen) */}
+            <div
+              className={`${
+                mobileTab === 'preview' ? 'hidden lg:flex' : 'flex'
+              } flex-wrap items-center justify-between gap-2 border-t border-black/5 bg-white/80 px-4 py-2.5 sm:px-7 sm:py-3.5`}
+            >
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <button
                   type="button"
                   onClick={copyShareLink}
-                  className="btn-rose !min-h-[44px] px-5 py-2 text-xs sm:text-sm"
+                  className="btn-rose !min-h-[44px] px-4 py-2 text-xs sm:px-5 sm:text-sm"
                 >
                   {copied ? '✓ Saved & Copied!' : 'Copy Share Link'}
                 </button>
                 <button
                   type="button"
                   onClick={saveToHistory}
-                  className="font-display text-wine border-wine/20 hover:bg-blush/40 min-h-[44px] rounded-full border bg-white px-4 text-xs font-semibold transition-colors sm:text-sm"
+                  className="font-display text-wine border-wine/20 hover:bg-blush/40 min-h-[44px] rounded-full border bg-white px-3.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm"
                 >
                   {savedNotice ? '✓ Draft Saved!' : 'Save Draft'}
                 </button>
                 <button
                   type="button"
                   onClick={downloadConfig}
-                  className="font-display text-wine border-wine/20 hover:bg-blush/40 min-h-[44px] rounded-full border bg-white px-4 text-xs font-semibold transition-colors sm:text-sm"
+                  className="font-display text-wine border-wine/20 hover:bg-blush/40 min-h-[44px] rounded-full border bg-white px-3.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm"
                 >
                   Download config.ts
                 </button>

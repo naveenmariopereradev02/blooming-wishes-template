@@ -433,7 +433,7 @@ export default function PullRelease({ onLaunch, contained = false, hasTopControl
   return (
     <motion.section
       ref={sectionRef}
-      className={`bg-warm ${contained ? 'absolute' : 'fixed'} inset-0 z-30 flex flex-col items-center justify-between overflow-hidden touch-none select-none ${
+      className={`bg-warm ${contained ? 'absolute pt-4 pb-3 lg:pt-9 lg:pb-4' : 'fixed'} inset-0 z-30 flex flex-col items-center justify-between overflow-hidden touch-none select-none ${
         !contained
           ? hasTopControls
             ? 'pt-[max(74px,calc(env(safe-area-inset-top)+68px))] sm:pt-[max(8dvh,calc(env(safe-area-inset-top)+44px))]'
@@ -442,7 +442,7 @@ export default function PullRelease({ onLaunch, contained = false, hasTopControl
       }`}
       style={
         contained
-          ? { paddingTop: 34, paddingBottom: 16 }
+          ? undefined
           : {
               paddingBottom: 'max(6dvh, calc(env(safe-area-inset-bottom) + 24px))',
             }
