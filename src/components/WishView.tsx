@@ -96,6 +96,7 @@ export default function WishView({
   const onBloomed = useCallback(() => setBloomed(true), []);
 
   const isMobile = preview || (typeof window !== 'undefined' && window.innerWidth < 640);
+  const showCreatorBar = !preview && config.showCreatorButton && !isSharedLink;
 
   const content = locked && wish.unlockAt ? (
     <CountdownLock
@@ -120,7 +121,9 @@ export default function WishView({
 
       {/* Scenes 1 & 2 */}
       <AnimatePresence>
-        {stage === 'pull' && <PullRelease key="pull" onLaunch={toSplash} contained={preview} />}
+        {stage === 'pull' && (
+          <PullRelease key="pull" onLaunch={toSplash} contained={preview} hasTopControls={showCreatorBar} />
+        )}
         {stage === 'splash' && <Splash key="splash" onDone={toMain} contained={preview} />}
       </AnimatePresence>
 
@@ -138,15 +141,15 @@ export default function WishView({
           {/* Sticky title */}
           <header
             className={`pointer-events-none inset-x-0 top-0 z-30 flex justify-center ${
-              preview ? 'sticky pt-8 pb-2.5' : 'fixed'
+              preview
+                ? 'sticky pt-8 pb-2.5'
+                : `fixed pb-[18px] ${
+                    showCreatorBar
+                      ? 'pt-[max(66px,calc(env(safe-area-inset-top)+60px))] sm:pt-[max(18px,calc(env(safe-area-inset-top)+12px))]'
+                      : 'pt-[max(18px,calc(env(safe-area-inset-top)+12px))]'
+                  }`
             }`}
             style={{
-              ...(preview
-                ? {}
-                : {
-                    paddingTop: 'max(18px, calc(env(safe-area-inset-top) + 12px))',
-                    paddingBottom: 18,
-                  }),
               background:
                 'linear-gradient(to bottom, color-mix(in srgb, var(--color-cream) 92%, transparent) 30%, transparent)',
             }}
@@ -163,7 +166,7 @@ export default function WishView({
             </motion.h1>
           </header>
 
-          <TreeScene bloomed={bloomed} onBloomed={onBloomed} contained={preview} />
+          <TreeScene bloomed={bloomed} onBloomed={onBloomed} contained={preview} hasTopControls={showCreatorBar} />
           <Memories contained={preview} />
           <MessageCard
             onOpenGift={() => setGiftOpen(true)}

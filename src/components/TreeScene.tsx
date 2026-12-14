@@ -20,9 +20,10 @@ interface Props {
   bloomed: boolean;
   onBloomed: () => void;
   contained?: boolean;
+  hasTopControls?: boolean;
 }
 
-export default function TreeScene({ bloomed, onBloomed, contained = false }: Props) {
+export default function TreeScene({ bloomed, onBloomed, contained = false, hasTopControls = false }: Props) {
   const { wish } = useWish();
   const ui = getUi(wish.lang);
   const preset = getPreset(wish.occasion);
@@ -35,13 +36,16 @@ export default function TreeScene({ bloomed, onBloomed, contained = false }: Pro
       className={
         contained
           ? 'relative mx-auto grid w-full grid-rows-[auto_auto] items-center gap-3 px-4 pt-3 pb-10'
-          : 'relative mx-auto grid min-h-[100svh] w-full max-w-6xl grid-rows-[1fr_auto] items-center gap-3 px-4 sm:px-8 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] md:grid-rows-1 md:gap-8'
+          : `relative mx-auto grid min-h-[100svh] w-full max-w-6xl grid-rows-[1fr_auto] items-center gap-3 px-4 sm:px-8 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] md:grid-rows-1 md:gap-8 ${
+              hasTopControls
+                ? 'pt-[max(106px,calc(env(safe-area-inset-top)+98px))] sm:pt-[max(64px,calc(env(safe-area-inset-top)+56px))]'
+                : 'pt-[max(64px,calc(env(safe-area-inset-top)+56px))]'
+            }`
       }
       style={
         contained
           ? undefined
           : {
-              paddingTop: 'max(64px, calc(env(safe-area-inset-top) + 56px))',
               paddingBottom: 'max(84px, calc(env(safe-area-inset-bottom) + 76px))',
             }
       }

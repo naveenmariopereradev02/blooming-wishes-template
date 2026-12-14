@@ -30,13 +30,13 @@ export default function Controls({ dark, hidden, showCreator, onOpenCreator, onO
     <>
       {showCreator && onOpenCreator && (
         <div
-          className="fixed z-[55] flex flex-col items-start gap-2"
+          className="fixed z-[55] flex flex-row items-center gap-1.5 sm:flex-col sm:items-start sm:gap-2"
           style={{ top: 'max(12px, env(safe-area-inset-top))', left: 'max(12px, env(safe-area-inset-left))' }}
         >
           <button
             type="button"
             onClick={onOpenCreator}
-            className={`font-display inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold shadow-sm backdrop-blur-md transition-colors sm:text-sm ${tone}`}
+            className={`font-display inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-semibold whitespace-nowrap shadow-sm backdrop-blur-md transition-colors sm:px-3.5 sm:text-sm ${tone}`}
           >
             <span aria-hidden>✨</span>
             {ui.createBtn}
@@ -46,7 +46,7 @@ export default function Controls({ dark, hidden, showCreator, onOpenCreator, onO
             <button
               type="button"
               onClick={onOpenSaved}
-              className={`font-display inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold shadow-sm backdrop-blur-md transition-colors sm:text-sm ${tone}`}
+              className={`font-display inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-semibold whitespace-nowrap shadow-sm backdrop-blur-md transition-colors sm:px-3.5 sm:text-sm ${tone}`}
             >
               <span aria-hidden>💌</span>
               <span>My Created</span>

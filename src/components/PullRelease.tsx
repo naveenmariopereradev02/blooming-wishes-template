@@ -26,6 +26,7 @@ import TargetIcon, { BurstShard, getBurstTheme } from './TargetIcon';
 interface Props {
   onLaunch: () => void;
   contained?: boolean;
+  hasTopControls?: boolean;
 }
 
 const MAX_PULL = 96;
@@ -51,7 +52,7 @@ function normalizeAngleDiff(a: number, b: number) {
   return d;
 }
 
-export default function PullRelease({ onLaunch, contained = false }: Props) {
+export default function PullRelease({ onLaunch, contained = false, hasTopControls = false }: Props) {
   const { wish } = useWish();
   const t = getUi(wish.lang);
   const preset = getPreset(wish.occasion);
@@ -432,12 +433,17 @@ export default function PullRelease({ onLaunch, contained = false }: Props) {
   return (
     <motion.section
       ref={sectionRef}
-      className={`bg-warm ${contained ? 'absolute' : 'fixed'} inset-0 z-30 flex flex-col items-center justify-between overflow-hidden touch-none select-none`}
+      className={`bg-warm ${contained ? 'absolute' : 'fixed'} inset-0 z-30 flex flex-col items-center justify-between overflow-hidden touch-none select-none ${
+        !contained
+          ? hasTopControls
+            ? 'pt-[max(74px,calc(env(safe-area-inset-top)+68px))] sm:pt-[max(8dvh,calc(env(safe-area-inset-top)+44px))]'
+            : 'pt-[max(8dvh,calc(env(safe-area-inset-top)+44px))]'
+          : ''
+      }`}
       style={
         contained
           ? { paddingTop: 34, paddingBottom: 16 }
           : {
-              paddingTop: 'max(8dvh, calc(env(safe-area-inset-top) + 44px))',
               paddingBottom: 'max(6dvh, calc(env(safe-area-inset-bottom) + 24px))',
             }
       }
