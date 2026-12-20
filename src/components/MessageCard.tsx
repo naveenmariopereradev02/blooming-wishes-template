@@ -163,6 +163,32 @@ export default function MessageCard({ onOpenGift, celebrated, isSharedLink, onOp
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* End-of-card creator brand credit */}
+      {config.brand.enabled && (
+        <motion.a
+          href={config.brand.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Visit ${config.brand.name} portfolio`}
+          className="glass font-display text-wine-soft hover:text-wine mt-8 inline-flex min-h-[40px] items-center gap-2 !rounded-full px-3.5 py-1.5 text-xs font-semibold tracking-wide transition-all hover:scale-[1.03] active:scale-[0.98]"
+          initial={{ opacity: 0, y: reduced ? 0 : 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+        >
+          <img
+            src={config.brand.logo}
+            alt=""
+            width={22}
+            height={22}
+            className="h-[22px] w-[22px] shrink-0 rounded-[6px]"
+          />
+          <span className="opacity-70">Made by</span>
+          <span className="text-wine font-bold">{config.brand.name}</span>
+          <span aria-hidden className="text-[11px] opacity-60">↗</span>
+        </motion.a>
+      )}
     </section>
   );
 }

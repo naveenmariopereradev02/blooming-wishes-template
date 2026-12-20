@@ -19,6 +19,14 @@ export const config = {
   // ── Show the floating "Create Your Own" editor button ────────────────
   showCreatorButton: true,
 
+  // ── Creator / Brand credit shown at the end of every card ────────────
+  brand: {
+    enabled: true,
+    name: 'NP Dev',
+    url: 'https://naveenmariopereradev02.github.io/',
+    logo: '/np-logo.svg',
+  },
+
   // ── The birthday star ────────────────────────────────────────────────
   recipientName: 'Alex Morgan',
   callName: 'Someone Special',
