@@ -6,3 +6,5 @@ dist
 .vercel
 public/og-envelope-src.png
 Sample Design*/
+*.mp4
+*.code-workspace

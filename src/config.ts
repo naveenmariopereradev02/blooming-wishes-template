@@ -3,8 +3,8 @@
  * ║  config.ts — THE ONLY FILE YOU NEED TO EDIT FOR SELF-HOSTING         ║
  * ║                                                                      ║
  * ║  • Change any text or theme below and save – the site updates live.  ║
- * ║  • Or click "Create Your Own" on the website to customize visually,  ║
- * ║    share an instant ?w= link, or download your own config.ts file!   ║
+ * ║  • Or click "Create Your Own" on the website to customize visually   ║
+ * ║    and share an instant ?w= link!                                    ║
  * ║  • Photos: drop .jpg/.png/.webp/.heic files into /public/memories.   ║
  * ║  • Music: put an mp3 at /public/music.mp3 (or change `music.src`).   ║
  * ╚══════════════════════════════════════════════════════════════════════╝
@@ -40,7 +40,7 @@ export const config = {
   // continuously until the browser tab/window is closed.
   music: {
     enabled: true,
-    src: '/music.mp3',
+    src: '/music/music-box.m4a',
     volume: 0.5,
   },
 

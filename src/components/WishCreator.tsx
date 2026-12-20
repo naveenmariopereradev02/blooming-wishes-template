@@ -1,6 +1,6 @@
 /**
  * WishCreator – interactive studio modal for customizing themes, names, messages,
- * previewing local photos, copying shareable `?w=` links, and exporting `config.ts`.
+ * previewing local photos, and copying shareable `?w=` links.
  */
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
@@ -10,7 +10,7 @@ import { getPresetText, getUi, LANGUAGES } from '../lib/i18n';
 import { applyPreset, OCCASION_PRESETS } from '../lib/presets';
 import { hasWishEdits, saveWishEntry } from '../lib/savedWishes';
 import { isUnlockPending } from '../lib/schedule';
-import { DEFAULT_WISH, encodeWishToUrl, generateConfigTs, THEME_META, useWish, WishOverrideProvider } from '../lib/wish';
+import { DEFAULT_WISH, encodeWishToUrl, THEME_META, useWish, WishOverrideProvider } from '../lib/wish';
 import type { LangCode, OccasionId } from '../types/wish';
 import { CloseIcon } from './Icons';
 import MusicPicker from './MusicPicker';
@@ -105,18 +105,6 @@ export default function WishCreator({ open, onClose, editingId, onSaved, onReset
     } catch {
       window.prompt('Copy your personalized birthday link:', url);
     }
-  };
-
-  const downloadConfig = () => {
-    const blob = new Blob([generateConfigTs(wish)], { type: 'text/typescript;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'config.ts';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
   };
 
   const inputCls =
@@ -538,13 +526,6 @@ export default function WishCreator({ open, onClose, editingId, onSaved, onReset
                   className="font-display text-wine border-wine/20 hover:bg-blush/40 min-h-[44px] rounded-full border bg-white px-3.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm"
                 >
                   {savedNotice ? '✓ Draft Saved!' : 'Save Draft'}
-                </button>
-                <button
-                  type="button"
-                  onClick={downloadConfig}
-                  className="font-display text-wine border-wine/20 hover:bg-blush/40 min-h-[44px] rounded-full border bg-white px-3.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm"
-                >
-                  Download config.ts
                 </button>
               </div>
 
