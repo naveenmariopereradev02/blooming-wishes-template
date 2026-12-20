@@ -177,16 +177,15 @@ export default function MessageCard({ onOpenGift, celebrated, isSharedLink, onOp
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
         >
+          <span className="opacity-75">Made by</span>
           <img
             src={config.brand.logo}
-            alt=""
+            alt={config.brand.name}
             width={22}
             height={22}
             className="h-[22px] w-[22px] shrink-0 rounded-[6px]"
           />
-          <span className="opacity-70">Made by</span>
-          <span className="text-wine font-bold">{config.brand.name}</span>
-          <span aria-hidden className="text-[11px] opacity-60">↗</span>
+          <span aria-hidden className="text-[11px] opacity-65">↗</span>
         </motion.a>
       )}
     </section>
