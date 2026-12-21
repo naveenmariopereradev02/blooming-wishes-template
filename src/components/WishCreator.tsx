@@ -426,7 +426,7 @@ export default function WishCreator({ open, onClose, editingId, onSaved, onReset
               {/* 5. Photos (Optional · Shareable via Cloudinary or Local Preview) */}
               <PhotoUploader />
 
-              {/* 6. Background Music Picker (4 bundled CC0 tracks + optional local MP3) */}
+              {/* 6. Background Music Picker (4 bundled CC0 tracks + silent option) */}
               <MusicPicker />
 
               {/* 7. Scheduled Unlock (Optional countdown + timezone + bypass) */}

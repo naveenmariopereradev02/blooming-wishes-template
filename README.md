@@ -32,7 +32,6 @@ An interactive, mobile-first animated greeting template with **6 occasion preset
    - Desktop shows a side-by-side form + live phone bezel (`150 ms` debounce); mobile uses **Edit / Live Preview** tabs with **Tree & Letter**, **Splash**, and **Bow** stage pills.
 5. **Pick Background Music *(Optional · Loops)*:**
    - Choose from 4 original CC0 looping tracks (`public/music/CREDITS.md`) included inside your share link: **🎠 Music Box Lullaby**, **🎹 Warm Piano**, **🔔 Jingle Bells**, **✨ Golden Harp**, or **🔇 No Music (Silent)**.
-   - You can also test a local `.mp3` upload on your device *(local preview only; not embedded in `?w=` links)*.
 6. **Add Photos or Skip *(Optional)*:**
    - Tick **Skip photos (hide Memories gallery)** for a text-only wish, preview local photos on-device, or enable shared links with up to 6 WebP-compressed photos via optional Cloudinary env vars (`VITE_CLOUDINARY_*`).
 7. **Set a Scheduled Unlock *(Optional)*:**
@@ -136,7 +135,7 @@ Replace [`src/config.ts`](src/config.ts) with the file exported via **Download `
     │   ├── presets.ts          # 6 occasion presets (centerpiece, palette, default track)
     │   ├── i18n.ts             # en, si, ta, hi UI strings and localized preset copy
     │   ├── tracks.ts           # Bundled music catalog & allowlist resolver
-    │   ├── music.tsx           # Web Audio gapless loop engine + track caching + MP3 preview
+    │   ├── music.tsx           # Web Audio gapless loop engine + track caching
     │   ├── schedule.ts         # Native Intl timezone UTC converter & countdown helpers
     │   ├── image.ts            # Client-side canvas → WebP compressor (max 1000 px, q=0.8)
     │   ├── savedWishes.ts      # Private localStorage store for auto-saved Drafts & Shared wishes
@@ -151,7 +150,7 @@ Replace [`src/config.ts`](src/config.ts) with the file exported via **Download `
         ├── CountdownLock.tsx   # Scheduled unlock countdown screen
         ├── SchedulePicker.tsx  # Datetime + IANA timezone selector & "Preview anyway" bypass
         ├── PhotoUploader.tsx   # WebP photo uploader with progress, retry & local-only notice
-        ├── MusicPicker.tsx     # 4 bundled tracks, silent toggle & local MP3 uploader
+        ├── MusicPicker.tsx     # 4 bundled tracks & silent toggle
         ├── PullRelease.tsx     # Scene 1: Bow & arrow + occasion burst transitions
         ├── TargetIcon.tsx      # Occasion-matched Scene 1 targets & custom burst shards
         ├── Splash.tsx          # Scene 2: Letterboxed celebration splash
