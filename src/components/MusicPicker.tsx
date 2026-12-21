@@ -2,6 +2,7 @@
  * MusicPicker – Studio music selector for choosing one of the 4 bundled CC0
  * tracks (persisted by track ID in `?w=` shared links) or muting.
  */
+import { config } from '../config';
 import { useMusic } from '../lib/music';
 import { MUSIC_TRACKS } from '../lib/tracks';
 import { useWish } from '../lib/wish';
@@ -12,7 +13,10 @@ export default function MusicPicker() {
   const { wish, updateWish } = useWish();
   const music = useMusic();
 
-  const selectedTrack: MusicTrackId = wish.musicTrackId ?? 'none';
+  const defaultTrack: MusicTrackId = config.music.enabled
+    ? (MUSIC_TRACKS.find((t) => t.src === config.music.src)?.id ?? 'music-box')
+    : 'none';
+  const selectedTrack: MusicTrackId = wish.musicTrackId ?? defaultTrack;
 
   const selectTrack = (id: MusicTrackId) => {
     updateWish({ musicTrackId: id });

@@ -1,9 +1,12 @@
 /**
- * music.tsx – continuous, gapless looping background music controller.
+ * music.tsx – cross-browser looping background music controller.
+ * • Uses a single persistent HTML5 `<audio>` element backed by in-memory `blob:` URLs
+ *   plus `navigator.audioSession.type = 'playback'` (iOS 17+ WebKit).
+ *   - Plays even when the iPhone hardware Silent/Ringer Switch is ON.
+ *   - Bypasses AVFoundation Range/206 requirements on static hosts (like Cloudflare Workers).
+ *   - Unlocks synchronously on first user gesture with a tiny 0.1s silent WAV.
  * • Supports the 4 bundled CC0 tracks (`/music/*.m4a`), self-hosted `/music.mp3`,
  *   and silent `'none'`.
- * • Starts on first user gesture (browser autoplay policy) with a smooth fade-in
- *   and loops infinitely at the hardware audio-thread level until muted or closed.
  */
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { config } from '../config';
@@ -25,98 +28,181 @@ interface MusicCtx {
 
 const Ctx = createContext<MusicCtx | null>(null);
 
+/** Requests the iOS 'playback' audio session so audio plays even with the Silent Switch ON. */
+function setPlaybackAudioSession() {
+  try {
+    const nav = navigator as Navigator & { audioSession?: { type: string } };
+    if (nav.audioSession) {
+      nav.audioSession.type = 'playback';
+    }
+  } catch {
+    /* unsupported or restricted */
+  }
+}
+
+/** Creates a valid 0.1s 16-bit mono PCM silent WAV Blob URL for synchronous iOS unlock. */
+function createSilentWavBlobUrl(): string {
+  const sampleRate = 22050;
+  const numSamples = 2205; // 0.1s
+  const dataSize = numSamples * 2;
+  const buf = new ArrayBuffer(44 + dataSize);
+  const view = new DataView(buf);
+
+  const writeAscii = (offset: number, str: string) => {
+    for (let i = 0; i < str.length; i++) {
+      view.setUint8(offset + i, str.charCodeAt(i));
+    }
+  };
+
+  writeAscii(0, 'RIFF');
+  view.setUint32(4, 36 + dataSize, true);
+  writeAscii(8, 'WAVE');
+  writeAscii(12, 'fmt ');
+  view.setUint32(16, 16, true); // PCM chunk size
+  view.setUint16(20, 1, true); // PCM format
+  view.setUint16(22, 1, true); // mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true); // byte rate
+  view.setUint16(32, 2, true); // block align
+  view.setUint16(34, 16, true); // bits per sample
+  writeAscii(36, 'data');
+  view.setUint32(40, dataSize, true);
+  // Remaining sample bytes default to 0 (silence)
+
+  const blob = new Blob([buf], { type: 'audio/wav' });
+  return URL.createObjectURL(blob);
+}
+
 export function MusicProvider({ children }: { children: ReactNode }) {
   const { wish } = useWish();
 
-  const ctxRef = useRef<AudioContext | null>(null);
-  const gainRef = useRef<GainNode | null>(null);
-  const bufferCacheRef = useRef<Map<string, AudioBuffer>>(new Map());
-  const bufferRef = useRef<AudioBuffer | null>(null);
-  const sourceRef = useRef<AudioBufferSourceNode | null>(null);
-  const fallbackAudioRef = useRef<HTMLAudioElement | null>(null);
+  const resolvedSrc = resolveTrackSrc(wish.musicTrackId, config.music.enabled ? config.music.src : null);
+  const resolvedSrcRef = useRef<string | null>(resolvedSrc);
+  resolvedSrcRef.current = resolvedSrc;
 
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const blobCacheRef = useRef<Map<string, string>>(new Map());
+  const silentUrlRef = useRef<string | null>(null);
+  const currentBlobUrlRef = useRef<string | null>(null);
+  const activeTrackSrcRef = useRef<string | null>(null);
+  const isSilentSrcRef = useRef(false);
+
+  const unlockedRef = useRef(false);
   const wantPlayRef = useRef(false);
-  const startedRef = useRef(false);
   const mutedRef = useRef(false);
+  const playingRef = useRef(false);
 
   const [available, setAvailable] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  /** Stops active Web Audio source and fallback audio cleanly without closing AudioContext. */
-  const stopPlayback = useCallback(() => {
-    try {
-      sourceRef.current?.stop();
-      sourceRef.current?.disconnect();
-    } catch {
-      /* already stopped */
-    }
-    sourceRef.current = null;
-    if (fallbackAudioRef.current) {
-      fallbackAudioRef.current.pause();
-      fallbackAudioRef.current.currentTime = 0;
-    }
-    startedRef.current = false;
-    setPlaying(false);
+  const setPlayingState = useCallback((next: boolean) => {
+    playingRef.current = next;
+    setPlaying(next);
   }, []);
 
-  /** Ensures AudioContext + GainNode exist. */
-  const ensureAudioContext = useCallback(() => {
-    if (ctxRef.current) return ctxRef.current;
-    const AudioCtx =
-      window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return null;
-    const ctx = new AudioCtx();
-    const gain = ctx.createGain();
-    gain.gain.value = config.music.volume;
-    gain.connect(ctx.destination);
-    ctxRef.current = ctx;
-    gainRef.current = gain;
-    return ctx;
-  }, []);
+  /** Lazily creates the single persistent HTML5 <audio> element with iOS-friendly attributes. */
+  const ensureAudio = useCallback(() => {
+    if (audioRef.current) return audioRef.current;
+    const a = new Audio();
+    a.loop = true;
+    a.preload = 'auto';
+    a.volume = config.music.volume;
+    a.setAttribute('playsinline', '');
+    a.setAttribute('webkit-playsinline', '');
 
-  /** Starts the infinite hardware-level loop with a smooth 0.9s volume fade-in. */
-  const launchBufferLoop = useCallback(() => {
-    if (startedRef.current || !wantPlayRef.current) return;
-    const ctx = ensureAudioContext();
-    const buf = bufferRef.current;
-    const gain = gainRef.current;
-    if (!ctx || !buf || !gain) return;
+    a.addEventListener('playing', () => {
+      if (!isSilentSrcRef.current && !a.muted) {
+        unlockedRef.current = true;
+        setPlayingState(true);
+      }
+    });
 
-    startedRef.current = true;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    a.addEventListener('pause', () => {
+      if (!isSilentSrcRef.current) {
+        setPlayingState(false);
+      }
+    });
 
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    src.loop = true;
-    src.loopStart = 0;
-    src.loopEnd = buf.duration;
-    src.connect(gain);
+    a.addEventListener('ended', () => {
+      if (!isSilentSrcRef.current && wantPlayRef.current && !mutedRef.current) {
+        try {
+          a.currentTime = 0;
+        } catch {
+          /* ignore seek error */
+        }
+        a.play().catch(() => {});
+      }
+    });
 
-    const now = ctx.currentTime;
-    const target = mutedRef.current ? 0 : config.music.volume;
-    gain.gain.cancelScheduledValues(now);
-    gain.gain.setValueAtTime(mutedRef.current ? 0 : 0.02, now);
-    gain.gain.linearRampToValueAtTime(target, now + 0.9);
+    a.addEventListener('error', () => {
+      if (!isSilentSrcRef.current) {
+        setPlayingState(false);
+      }
+    });
 
-    src.start(0);
-    sourceRef.current = src;
-    setPlaying(true);
-  }, [ensureAudioContext]);
+    audioRef.current = a;
+    return a;
+  }, [setPlayingState]);
 
-  /** Loads and decodes a URL-based track (bundled `.m4a` or self-hosted `/music.mp3`). */
+  /** Assigns a cached `blob:` URL to the persistent audio element and plays it if unmuted. */
+  const playTrackBlob = useCallback(
+    (trackUrl: string, blobUrl: string, resetTime: boolean) => {
+      setPlaybackAudioSession();
+      const a = ensureAudio();
+
+      if (activeTrackSrcRef.current !== trackUrl || isSilentSrcRef.current || a.src !== blobUrl) {
+        isSilentSrcRef.current = false;
+        activeTrackSrcRef.current = trackUrl;
+        a.src = blobUrl;
+        a.loop = true;
+      } else if (resetTime) {
+        try {
+          a.currentTime = 0;
+        } catch {
+          /* ignore seek error */
+        }
+      }
+
+      a.muted = mutedRef.current;
+      a.volume = config.music.volume;
+
+      if (mutedRef.current) {
+        a.pause();
+        setPlayingState(false);
+        return;
+      }
+
+      a.play()
+        .then(() => {
+          unlockedRef.current = true;
+          if (wantPlayRef.current && !mutedRef.current && !isSilentSrcRef.current) {
+            setPlayingState(true);
+          }
+        })
+        .catch(() => {
+          setPlayingState(false);
+        });
+    },
+    [ensureAudio, setPlayingState],
+  );
+
+  /** Fetches a track into an in-memory `blob:` URL (bypassing Range/206 issues on iOS). */
   const loadTrackFromUrl = useCallback(
     async (src: string, isCancelled: () => boolean) => {
-      const cached = bufferCacheRef.current.get(src);
+      const cached = blobCacheRef.current.get(src);
       if (cached) {
-        bufferRef.current = cached;
-        fallbackAudioRef.current = null;
+        currentBlobUrlRef.current = cached;
         setAvailable(true);
         setLoading(false);
-        launchBufferLoop();
+        if (wantPlayRef.current && !mutedRef.current) {
+          const alreadyPlayingThis =
+            activeTrackSrcRef.current === src && !isSilentSrcRef.current && audioRef.current && !audioRef.current.paused;
+          if (!alreadyPlayingThis) {
+            playTrackBlob(src, cached, activeTrackSrcRef.current !== src);
+          }
+        }
         return;
       }
 
@@ -128,163 +214,179 @@ export function MusicProvider({ children }: { children: ReactNode }) {
           throw new Error('Missing audio file');
         }
         const raw = await res.arrayBuffer();
+        const mime = src.toLowerCase().endsWith('.mp3') ? 'audio/mpeg' : 'audio/mp4';
+        const blobUrl = URL.createObjectURL(new Blob([raw], { type: mime }));
+        blobCacheRef.current.set(src, blobUrl);
+
         if (isCancelled()) return;
 
-        const ctx = ensureAudioContext();
-        if (ctx) {
-          const decoded = await ctx.decodeAudioData(raw.slice(0));
-          if (isCancelled()) return;
-          bufferCacheRef.current.set(src, decoded);
-          bufferRef.current = decoded;
-          fallbackAudioRef.current = null;
-          setAvailable(true);
-          setLoading(false);
-          launchBufferLoop();
-        } else {
-          const a = new Audio(src);
-          a.loop = true;
-          a.volume = config.music.volume;
-          a.muted = mutedRef.current;
-          a.addEventListener('ended', () => {
-            a.currentTime = 0;
-            a.play().catch(() => {});
-          });
-          fallbackAudioRef.current = a;
-          bufferRef.current = null;
-          setAvailable(true);
-          setLoading(false);
-          if (wantPlayRef.current && !startedRef.current) {
-            startedRef.current = true;
-            a.play()
-              .then(() => setPlaying(true))
-              .catch(() => {
-                startedRef.current = false;
-              });
-          }
+        currentBlobUrlRef.current = blobUrl;
+        setAvailable(true);
+        setLoading(false);
+        if (wantPlayRef.current && !mutedRef.current) {
+          playTrackBlob(src, blobUrl, true);
         }
       } catch {
         if (!isCancelled()) {
-          bufferRef.current = null;
-          fallbackAudioRef.current = null;
+          currentBlobUrlRef.current = null;
           setAvailable(false);
           setLoading(false);
         }
       }
     },
-    [ensureAudioContext, launchBufferLoop],
+    [playTrackBlob],
   );
 
-  // Sync loaded audio track whenever `wish.musicTrackId` changes
-  const resolvedSrc = resolveTrackSrc(wish.musicTrackId, config.music.enabled ? config.music.src : null);
+  // Sync loaded audio track whenever `resolvedSrc` changes
   useEffect(() => {
     let cancelled = false;
-    stopPlayback();
 
     if (!resolvedSrc) {
-      bufferRef.current = null;
-      fallbackAudioRef.current = null;
+      if (audioRef.current) {
+        isSilentSrcRef.current = false;
+        audioRef.current.pause();
+      }
+      activeTrackSrcRef.current = null;
+      currentBlobUrlRef.current = null;
+      setPlayingState(false);
       setAvailable(false);
       setLoading(false);
       return;
+    }
+
+    if (audioRef.current && !isSilentSrcRef.current && activeTrackSrcRef.current && activeTrackSrcRef.current !== resolvedSrc) {
+      audioRef.current.pause();
+      setPlayingState(false);
     }
 
     void loadTrackFromUrl(resolvedSrc, () => cancelled);
     return () => {
       cancelled = true;
     };
-  }, [resolvedSrc, loadTrackFromUrl, stopPlayback]);
+  }, [resolvedSrc, loadTrackFromUrl, setPlayingState]);
 
-  // Clean up on provider unmount
+  // Clean up object URLs and audio element on provider unmount
   useEffect(() => {
     return () => {
-      stopPlayback();
-      fallbackAudioRef.current = null;
-      ctxRef.current?.close().catch(() => {});
-      ctxRef.current = null;
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.removeAttribute('src');
+        audioRef.current.load();
+        audioRef.current = null;
+      }
+      if (silentUrlRef.current) {
+        URL.revokeObjectURL(silentUrlRef.current);
+        silentUrlRef.current = null;
+      }
+      blobCacheRef.current.forEach((u) => URL.revokeObjectURL(u));
+      blobCacheRef.current.clear();
     };
-  }, [stopPlayback]);
+  }, []);
 
-  /** Unlocks mobile browser audio during the first user gesture (autoplay policy). */
+  /** Synchronously unlocks the persistent <audio> element during a user gesture on iOS WebKit. */
   const unlock = useCallback(() => {
-    const ctx = ensureAudioContext();
-    if (ctx && ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-  }, [ensureAudioContext]);
+    setPlaybackAudioSession();
+    if (unlockedRef.current) return;
 
-  /** Starts the active track with fade-in and loops continuously until muted or closed. */
+    const a = ensureAudio();
+    if (!silentUrlRef.current) {
+      silentUrlRef.current = createSilentWavBlobUrl();
+    }
+
+    isSilentSrcRef.current = true;
+    a.loop = false;
+    a.muted = false;
+    a.src = silentUrlRef.current;
+
+    a.play()
+      .then(() => {
+        unlockedRef.current = true;
+        if (
+          isSilentSrcRef.current &&
+          wantPlayRef.current &&
+          !mutedRef.current &&
+          currentBlobUrlRef.current &&
+          resolvedSrcRef.current
+        ) {
+          playTrackBlob(resolvedSrcRef.current, currentBlobUrlRef.current, true);
+        }
+      })
+      .catch(() => {
+        /* browser still blocked playback until next gesture */
+      });
+  }, [ensureAudio, playTrackBlob]);
+
+  /** Starts the active track (called on arrow impact) and loops continuously. */
   const start = useCallback(() => {
-    if (startedRef.current) return;
-    if (!available && !bufferRef.current && !fallbackAudioRef.current && !resolvedSrc) return;
     wantPlayRef.current = true;
+    mutedRef.current = false;
+    setMuted(false);
 
-    if (bufferRef.current) {
-      launchBufferLoop();
-      return;
+    if (currentBlobUrlRef.current && resolvedSrcRef.current) {
+      playTrackBlob(resolvedSrcRef.current, currentBlobUrlRef.current, true);
     }
-
-    const a = fallbackAudioRef.current;
-    if (a) {
-      startedRef.current = true;
-      a.loop = true;
-      a.muted = mutedRef.current;
-      a.play()
-        .then(() => setPlaying(true))
-        .catch(() => {
-          startedRef.current = false;
-        });
-    }
-  }, [available, resolvedSrc, launchBufferLoop]);
+  }, [playTrackBlob]);
 
   /** Called directly on a Studio track-pill click (user gesture) to switch & audition immediately. */
   const previewTrack = useCallback(
     (id: MusicTrackId) => {
       if (id === 'none') {
         wantPlayRef.current = false;
-        stopPlayback();
-        bufferRef.current = null;
+        if (audioRef.current) {
+          isSilentSrcRef.current = false;
+          audioRef.current.pause();
+        }
+        activeTrackSrcRef.current = null;
+        setPlayingState(false);
         setAvailable(false);
         return;
       }
+
       const track = getTrack(id);
       if (!track) return;
-      unlock();
+
+      setPlaybackAudioSession();
       mutedRef.current = false;
       setMuted(false);
       wantPlayRef.current = true;
-      if (resolvedSrc === track.src && bufferRef.current && !startedRef.current) {
-        launchBufferLoop();
+
+      const cached = blobCacheRef.current.get(track.src);
+      if (cached) {
+        currentBlobUrlRef.current = cached;
+        setAvailable(true);
+        playTrackBlob(track.src, cached, true);
+      } else {
+        unlock();
       }
     },
-    [unlock, stopPlayback, resolvedSrc, launchBufferLoop],
+    [playTrackBlob, setPlayingState, unlock],
   );
 
+  /** Toggles mute/play synchronously inside the click gesture. */
   const toggleMute = useCallback(() => {
-    const ctx = ctxRef.current;
-    const gain = gainRef.current;
+    setPlaybackAudioSession();
 
-    if (!startedRef.current) {
+    if (!playingRef.current || mutedRef.current) {
       mutedRef.current = false;
       setMuted(false);
-      unlock();
-      start();
+      wantPlayRef.current = true;
+
+      if (currentBlobUrlRef.current && resolvedSrcRef.current) {
+        playTrackBlob(resolvedSrcRef.current, currentBlobUrlRef.current, false);
+      } else {
+        unlock();
+      }
       return;
     }
 
-    const nextMuted = !mutedRef.current;
-    mutedRef.current = nextMuted;
-    setMuted(nextMuted);
-
-    if (ctx && gain && sourceRef.current) {
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-      const now = ctx.currentTime;
-      gain.gain.cancelScheduledValues(now);
-      gain.gain.setValueAtTime(gain.gain.value, now);
-      gain.gain.linearRampToValueAtTime(nextMuted ? 0 : config.music.volume, now + 0.15);
-    } else if (fallbackAudioRef.current) {
-      fallbackAudioRef.current.muted = nextMuted;
+    mutedRef.current = true;
+    setMuted(true);
+    if (audioRef.current) {
+      audioRef.current.muted = true;
+      audioRef.current.pause();
     }
-  }, [unlock, start]);
+    setPlayingState(false);
+  }, [playTrackBlob, setPlayingState, unlock]);
 
   return (
     <Ctx.Provider

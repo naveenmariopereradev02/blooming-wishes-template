@@ -398,6 +398,7 @@ export default function PullRelease({ onLaunch, contained = false, hasTopControl
       // Quick tap fallback → auto-draw & shoot dead-centre!
       autoShootHeart();
     } else if (finalPull >= FIRE_THRESHOLD) {
+      music.unlock();
       fireArrow(finalAngle, finalPull);
     } else {
       // Pulled too short → elastic snap-back
